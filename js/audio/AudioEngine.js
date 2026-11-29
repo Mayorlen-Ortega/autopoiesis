@@ -99,7 +99,6 @@ export class AudioEngine {
     this.environmentBus.connect(this.envDuckingGain);
     this.envDuckingGain.connect(this.environmentAnalyser);
     this.environmentAnalyser.connect(this.masterGain);
-    this.environmentAnalyser.connect(this.masterGain);
 
     // Salida maestra a los altavoces / audífonos
     this.masterGain.connect(this.ctx.destination);

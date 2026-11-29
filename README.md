@@ -52,8 +52,8 @@ autopoiesis/
 │   ├── main.js                  # Orquestador del ciclo de vida y render loop (60 FPS)
 │   ├── audio/
 │   │   ├── AudioEngine.js       # Master AudioContext, busses, analizadores FFT y fade maestro
-│   │   ├── SystemSound.js       # Latido cardíaco, pads Fmaj7add9/Am9 y melodías de organización
-│   │   └── EnvironmentSound.js  # Emisores 8D con audio espacial HRTF y ondas de barrido
+│   │   ├── SystemSound.js       # Latido cardíaco y pad Fmaj7add9/Am9
+│   │   └── EnvironmentSound.js  # Texturas granulares y barridos espaciales HRTF
 │   ├── visuals/
 │   │   ├── CanvasRenderer.js    # Motor gráfico 2D, estelas bioluminiscentes y fade a negro
 │   │   ├── SystemMembrane.js    # Física elástica de membrana y metamorfosis viva (Hoja, Pez, Escarabajo)

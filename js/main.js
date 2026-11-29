@@ -36,8 +36,7 @@ class AutopoiesisApp {
 
     this.perturbations = new PerturbationField(
       this.envSound,
-      this.membrane,
-      this.systemSound
+      this.membrane
     );
 
     this.timeline = new TimelineManager(this.audioEngine);

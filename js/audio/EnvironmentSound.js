@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTOPOIESIS — Sonido del Entorno / Plano Exterior (EnvironmentSound.js)
  * Fuentes sonoras espaciales 8D con algoritmo HRTF en órbita 360°.
- * Texturas granulares de alta frecuencia, impulsos cristalinos y barridos filtrados.
+ * Texturas granulares de alta frecuencia y barridos filtrados.
  * Sus coordenadas (x, y, z) gobiernan las partículas visuales en pantalla.
  * ============================================================================
  */
@@ -31,7 +31,7 @@ export class EnvironmentSound {
 
     this._generateNoiseBuffer();
 
-    // 4 Emisores 8D espaciales distribuidos en el espacio tridimensional con órbitas más dinámicas
+    // 3 Emisores 8D espaciales distribuidos en el espacio tridimensional
     this.emitters = [
       // Emisor 0: Textura Granular de Alta Frecuencia (Cian bioluminiscente)
       this._createEmitter({
@@ -44,20 +44,9 @@ export class EnvironmentSound {
         color: '#22d3ee'
       }),
 
-      // Emisor 1: Impulsos Cristalinos (Chimes agudos en 360°)
+      // Emisor 1: Barrido Filtrado Resonante (Sweeps en órbita elíptica)
       this._createEmitter({
         id: 1,
-        type: 'crystalline',
-        initialAngle: Math.PI * 0.65,
-        angularSpeed: -0.42,
-        baseRadius: 3.2,
-        elevation: -0.7,
-        color: '#38bdf8'
-      }),
-
-      // Emisor 2: Barrido Filtrado Resonante (Sweeps en órbita elíptica)
-      this._createEmitter({
-        id: 2,
         type: 'sweep',
         initialAngle: Math.PI * 1.3,
         angularSpeed: 0.36,
@@ -66,9 +55,9 @@ export class EnvironmentSound {
         color: '#a5f3fc'
       }),
 
-      // Emisor 3: Resonador de Perturbación Profunda (Órbita de contraste)
+      // Emisor 2: Resonador de Perturbación Profunda (Órbita de contraste)
       this._createEmitter({
-        id: 3,
+        id: 2,
         type: 'drone_burst',
         initialAngle: Math.PI * 1.85,
         angularSpeed: -0.32,
@@ -77,6 +66,40 @@ export class EnvironmentSound {
         color: '#06b6d4'
       })
     ];
+
+    // Vibráfono: motivo y variaciones por acto. Duraciones en pulsos.
+    this.emitters.push(this._createEmitter({
+      id: 3,
+      type: 'marimba', // Conserva el identificador original para la capa visual.
+      initialAngle: Math.PI * 0.65,
+      angularSpeed: -0.42,
+      baseRadius: 2.4,
+      elevation: -0.25,
+      color: '#38bdf8',
+      bpm: 60,
+      mixLevel: 0.416,
+      noteGain: 0.12,
+      phrases: [
+        // I: silencio hasta el Acto II
+        [{note:null, beats:4}],
+        // II: motivo principal
+        [{note:'C4', beats:1.5, velocity:0.65}, {note:'G4', beats:0.5, velocity:0.45},
+         {note:'Eb5', beats:1, velocity:0.6}, {note:'D5', beats:1, velocity:0.45},
+         {note:'G4', beats:2, velocity:0.5}, {note:null, beats:2}],
+        // III: variación rítmica y melódica
+        [{note:'C4', beats:0.5, velocity:0.65}, {note:'G4', beats:0.5, velocity:0.5},
+         {note:'Eb5', beats:1.5, velocity:0.75}, {note:'F5', beats:0.5, velocity:0.4},
+         {note:'D5', beats:1, velocity:0.55}, {note:'G4', beats:2, velocity:0.45},
+         {note:null, beats:2}],
+        // IV: motivo aumentado y reposo
+        [{note:'C4', beats:2, velocity:0.55}, {note:'G4', beats:1, velocity:0.4},
+         {note:'Eb5', beats:2, velocity:0.5}, {note:'D5', beats:1, velocity:0.35},
+         {note:'C5', beats:3, velocity:0.3}, {note:null, beats:3}]
+      ],
+      phraseIndex: 0,
+      currentAct: -1,
+      nextBeatTime: 0
+    }));
 
     this.isStarted = true;
   }
@@ -136,7 +159,6 @@ export class EnvironmentSound {
       currentAngle: config.initialAngle,
       currentRadius: config.baseRadius,
       lastGrainTime: 0,
-      lastChimeTime: 0
     };
   }
 
@@ -157,7 +179,7 @@ export class EnvironmentSound {
     let erraticJitter = 0;
 
     // Atenuación gradual del entorno exterior a partir del Acto II (15s)
-    // para dar lugar a la melodía de organización del organismo
+    // para dar espacio al plano interior del sistema
     let envMasterGain = 0.55;
     if (elapsedTime < 15.0) {
       speedMult = 1.6 + Math.sin(elapsedTime * 0.8) * 0.6;
@@ -185,7 +207,8 @@ export class EnvironmentSound {
       if (em.gain) {
         // En los primeros 3 segundos el entorno emerge desde muy tenue
         const initialFadeIn = Math.min(1.0, elapsedTime / 3.5);
-        em.gain.gain.setTargetAtTime(envMasterGain * initialFadeIn, now, 0.15);
+        const emitterMix = em.mixLevel ?? envMasterGain;
+        em.gain.gain.setTargetAtTime(emitterMix * initialFadeIn, now, 0.15);
       }
 
       // Actualizar ángulo en 360° (sentido horario y antihorario)
@@ -198,7 +221,8 @@ export class EnvironmentSound {
       // Coordenadas 3D de audio HRTF
       // X = horizontal (izquierda/derecha), Y = elevación (arriba/abajo), Z = profundidad (frente/atrás)
       const x = r * Math.cos(em.currentAngle);
-      const elevationWobble = Math.sin(em.currentAngle * 2.5 + i) * 0.8;
+      const elevationRange = em.type === 'marimba' ? 1.05 : 0.8;
+      const elevationWobble = Math.sin(em.currentAngle * 2.5 + i) * elevationRange;
       const y = em.elevation + elevationWobble;
       const z = r * Math.sin(em.currentAngle);
 
@@ -223,10 +247,13 @@ export class EnvironmentSound {
         const grainVol = elapsedTime < 15.0 ? 1.0 : 0.35;
         this._triggerGrain(em, now, grainVol);
         em.lastGrainTime = now;
-      } else if (em.type === 'crystalline' && now - em.lastChimeTime > 0.85) {
-        this._triggerCrystallineChime(em, now);
-        em.lastChimeTime = now;
-      } else if (em.type === 'sweep' && em.internalNodes.filter && em.internalNodes.sweepGain) {
+      }
+
+      if (em.type === 'marimba') {
+        this._updateVibraphone(em, elapsedTime, now);
+      }
+
+      if (em.type === 'sweep' && em.internalNodes.filter && em.internalNodes.sweepGain) {
         if (elapsedTime < 15.0) {
           // Acto I: Barrido wa-wa activo y caótico
           const sweepFreq = 1200 + Math.sin(elapsedTime * 2.2 + i) * 900;
@@ -270,29 +297,68 @@ export class EnvironmentSound {
     source.start(time, Math.random() * 0.5, dur);
   }
 
-  /**
-   * Genera un impulso cristalino en el espacio 8D.
-   */
-  _triggerCrystallineChime(emitter, time) {
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+  // Convierte notación musical a frecuencia (temperamento igual, A4 = 440 Hz).
+  _noteToFrequency(note) {
+    const match = note.match(/^([A-G])([#b]?)(-?\d+)$/);
+    if (!match) throw new Error(`Nota inválida: ${note}`);
+    const [, name, accidental, octave] = match;
+    const semitones = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+    const alteration = accidental === '#' ? 1 : accidental === 'b' ? -1 : 0;
+    const midi = (Number(octave) + 1) * 12 + semitones[name] + alteration;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
 
-    const chimeFreqs = [2093.00, 2489.02, 2793.83, 3135.96, 3729.31]; // C7, D#7, F7, G7, A#7
-    const freq = chimeFreqs[Math.floor(Math.random() * chimeFreqs.length)];
+  _updateVibraphone(em, elapsedTime, now) {
+    if (elapsedTime >= 60) return;
+    const act = elapsedTime < 15 ? 0 : elapsedTime < 30 ? 1 : elapsedTime < 48 ? 2 : 3;
+    if (em.currentAct !== act) {
+      em.currentAct = act;
+      em.phraseIndex = 0;
+      em.nextBeatTime = elapsedTime;
+    }
+    if (elapsedTime < em.nextBeatTime) return;
+    const phrase = em.phrases[act];
+    const event = phrase[em.phraseIndex];
+    const beatSeconds = 60 / em.bpm;
+    const duration = event.beats * beatSeconds;
+    if (event.note !== null) {
+      const endOfAct = [15, 30, 48, 60][act];
+      this._triggerMarimbaNote(em, now, event.note,
+        Math.min(duration * 1.2, endOfAct - elapsedTime), event.velocity);
+    }
+    em.phraseIndex = (em.phraseIndex + 1) % phrase.length;
+    em.nextBeatTime += duration;
+    // Evita ráfagas de notas si el navegador pierde frames.
+    if (em.nextBeatTime <= elapsedTime) em.nextBeatTime = elapsedTime + duration;
+  }
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, time);
-
-    const dur = 0.28;
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(0.15, time + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.00001, time + dur);
-
-    osc.connect(gain);
-    gain.connect(emitter.gain);
-
-    osc.start(time);
-    osc.stop(time + dur + 0.02);
+  // Síntesis aditiva inspirada en las barras de un vibráfono.
+  _triggerMarimbaNote(emitter, time, note, duration, velocity = 0.5) {
+    if (duration < 0.02) return;
+    const frequency = this._noteToFrequency(note);
+    const partials = [
+      { ratio: 1, level: 1, decay: 1 },
+      { ratio: 4, level: 0.13, decay: 0.38 },
+      { ratio: 9.2, level: 0.025, decay: 0.15 }
+    ];
+    for (const partial of partials) {
+      if (frequency * partial.ratio >= this.ctx.sampleRate / 2) continue;
+      const oscillator = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const decay = Math.max(0.015, duration * partial.decay);
+      const attack = Math.min(0.008, decay / 3);
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency * partial.ratio, time);
+      gain.gain.setValueAtTime(0.000001, time);
+      gain.gain.linearRampToValueAtTime(
+        Math.max(0.000001, emitter.noteGain * velocity * partial.level), time + attack);
+      gain.gain.exponentialRampToValueAtTime(0.000001, time + decay);
+      oscillator.connect(gain);
+      gain.connect(emitter.gain);
+      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+      oscillator.start(time);
+      oscillator.stop(time + decay + 0.005);
+    }
   }
 
   /**
