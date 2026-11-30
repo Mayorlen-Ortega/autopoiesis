@@ -4,9 +4,19 @@
  * Modelo físico-visual de Autoproducción (nodos) y Autodelimitación (membrana).
  * Curva cerrada suavizada (Spline) con dinámica elástica de resortes amortiguados.
  * Absorbe perturbaciones sin romperse y genera nuevos enlaces moleculares.
- * Metamorfosis viva: Célula Primordial -> Hoja/Planta -> Pez -> Escarabajo.
+ * Ejemplos vivos: célula primordial, planta, pez y escarabajo.
  * ============================================================================
  */
+
+const PRODUCTION_START = 17;
+const COMPONENT_BIRTH = PRODUCTION_START + 1;
+const COMPONENT_CONNECTED = PRODUCTION_START + 3;
+const PRODUCTION_END = PRODUCTION_START + 5;
+const PRODUCER_INDEX = 0;
+const BEETLE_TURN_START = 51.8;
+const BEETLE_WALK_START = 52.25;
+const BEETLE_EXIT = 58.8;
+const BEETLE_STEP_INTERVAL = 0.25;
 
 export class SystemMembrane {
   constructor() {
@@ -39,6 +49,8 @@ export class SystemMembrane {
     this.maxNodes = 36;
     this.lastSpawnTime = 15.0;
     this.lastElapsedTime = 0;
+    this.activeArchetype = 'CELL';
+    this.productionComponent = null;
 
     this._initNodes();
     this._initMembranePoints();
@@ -70,8 +82,10 @@ export class SystemMembrane {
    * Autoproducción de componentes moleculares:
    * Sintetiza un nuevo nodo interno que emerge del sistema y se enlaza a la red.
    */
-  spawnNewComponent(originX = 0, originY = 0) {
-    if (this.nodes.length >= this.maxNodes) return;
+  spawnNewComponent(originX = 0, originY = 0, isFeaturedBirth = false) {
+    // Reservar un lugar para el nacimiento visible aunque lleguen impactos antes.
+    const capacity = this.productionComponent || isFeaturedBirth ? this.maxNodes : this.maxNodes - 1;
+    if (this.nodes.length >= capacity) return;
 
     const angle = Math.random() * Math.PI * 2;
     const speed = 0.6 + Math.random() * 1.2;
@@ -95,7 +109,7 @@ export class SystemMembrane {
     this.nodes.push(newNode);
 
     // Enlace instantáneo de síntesis autopoiética con el nodo más cercano
-    if (this.nodes.length > 1) {
+    if (this.nodes.length > 1 && !isFeaturedBirth) {
       let closestIdx = 0;
       let closestDist = Infinity;
       for (let i = 0; i < this.nodes.length - 1; i++) {
@@ -112,35 +126,62 @@ export class SystemMembrane {
         intensity: 1.0
       });
     }
+    return newNode;
   }
 
   /**
-   * Estado y mezcla continua de las metamorfosis morfológicas:
-   * Demuestra visualmente que la autopoiesis aplica a todos los tipos de organismos:
-   * Célula Primordial -> Hoja/Planta -> Pez acuático -> Escarabajo/Artrópodo
+  * Estados y transiciones visuales entre ejemplos de organismos distintos.
    */
   getMorphState(t) {
+    const smooth = (start, end) => {
+      const progress = Math.max(0, Math.min(1, (t - start) / (end - start)));
+      return progress * progress * (3 - 2 * progress);
+    };
+    const archetypeState = (archetype, visibility = 1, offsetX = 0, scale = 1) => ({
+      from: archetype,
+      to: archetype,
+      blend: 0,
+      visibility,
+      offsetX,
+      scale
+    });
+
     if (t < 25.0) {
-      return { from: 'CELL', to: 'CELL', blend: 0 };
+      return archetypeState('CELL');
     } else if (t < 27.5) {
       // Metamorfosis Célula -> Planta (25.0s a 27.5s)
       const blend = (t - 25.0) / 2.5;
-      return { from: 'CELL', to: 'PLANT', blend };
-    } else if (t < 36.0) {
-      return { from: 'PLANT', to: 'PLANT', blend: 0 };
-    } else if (t < 38.5) {
-      // Metamorfosis Planta -> Pez (36.0s a 38.5s)
-      const blend = (t - 36.0) / 2.5;
-      return { from: 'PLANT', to: 'FISH', blend };
-    } else if (t < 46.5) {
-      return { from: 'FISH', to: 'FISH', blend: 0 };
-    } else if (t < 49.0) {
-      // Metamorfosis Pez -> Escarabajo (46.5s a 49.0s)
-      const blend = (t - 46.5) / 2.5;
-      return { from: 'FISH', to: 'BEETLE', blend };
-    } else {
-      return { from: 'BEETLE', to: 'BEETLE', blend: 0 };
+      return { ...archetypeState('PLANT'), from: 'CELL', blend };
+    } else if (t < 34.8) {
+      return archetypeState('PLANT');
+    } else if (t < 35.8) {
+      return archetypeState('PLANT', 1 - smooth(34.8, 35.8));
+    } else if (t < 36.5) {
+      return archetypeState('FISH', 0);
+    } else if (t < 37.4) {
+      return archetypeState('FISH', smooth(36.5, 37.4));
+    } else if (t < 44.8) {
+      return archetypeState('FISH');
+    } else if (t < 46.3) {
+      const departure = smooth(44.8, 46.3);
+      return { ...archetypeState('FISH', 1 - departure, this.baseRadius * 2.7 * departure), departing: true };
+    } else if (t < 46.8) {
+      return archetypeState('BEETLE', 0);
+    } else if (t < 48.6) {
+      return archetypeState('BEETLE', smooth(46.8, 48.6));
+    } else if (t < BEETLE_TURN_START) {
+      return archetypeState('BEETLE');
     }
+
+    const turn = smooth(BEETLE_TURN_START, BEETLE_TURN_START + 0.8);
+    const walkTime = Math.max(0, t - BEETLE_WALK_START);
+    const distance = Math.min(1, walkTime / (BEETLE_EXIT - BEETLE_WALK_START));
+    const step = walkTime / BEETLE_STEP_INTERVAL;
+    return {
+      ...archetypeState('BEETLE', t < BEETLE_EXIT ? 1 : 0, (this.cx + this.baseRadius * 1.65) * distance),
+      step,
+      rotation: turn * Math.PI * 0.47 + Math.min(1, step) * Math.sin(step * Math.PI) * 0.035
+    };
   }
 
   /**
@@ -233,11 +274,17 @@ export class SystemMembrane {
         const u = (i - 24) / 3;
         x = +R * 0.62 - u * (R * 1.16);
         y = -R * (0.34 * Math.sin((u * 0.8 + 0.15) * Math.PI));
-      } else {
+      } else if (i <= 31) {
         // Flanco ventral / Vientre inferior (nodos 28 a 31)
         const u = (i - 28) / 3;
         x = +R * 0.62 - u * (R * 1.16);
         y = +R * (0.36 * Math.sin((u * 0.8 + 0.15) * Math.PI));
+      } else {
+        const extraIndex = i - 32;
+        const angle = extraIndex * Math.PI * (3 - Math.sqrt(5));
+        const radius = R * (0.12 + extraIndex * 0.035);
+        x = -R * 0.08 + Math.cos(angle) * radius;
+        y = Math.sin(angle) * radius * 0.7;
       }
 
       // Ondulación biológica de natación en tiempo real:
@@ -555,6 +602,12 @@ export class SystemMembrane {
     const growth = this.getGrowthFactor(elapsedTime);
     const currentRadius = this.baseRadius * growth;
 
+    const producer = this.nodes[PRODUCER_INDEX];
+    if (elapsedTime >= COMPONENT_BIRTH && !this.productionComponent) {
+      this.productionComponent = this.spawnNewComponent(producer.x, producer.y, true);
+      this.lastSpawnTime = elapsedTime;
+    }
+
     // Autoproducción periódica de nuevos componentes moleculares a partir de los 15s
     if (elapsedTime >= 15.0 && this.nodes.length < this.maxNodes) {
       const spawnInterval = elapsedTime < 30.0 ? 3.5 : 2.8;
@@ -574,10 +627,24 @@ export class SystemMembrane {
       willFactor = 1.0;
     }
 
-    // Metamorfosis morfogénica (Célula -> Planta -> Pez -> Escarabajo)
+    // Transiciones visuales entre ejemplos de formas de vida
     const morph = this.getMorphState(elapsedTime);
     const isArchetypeMode = morph.from !== 'CELL' || morph.to !== 'CELL';
     const easedBlend = morph.blend * morph.blend * (3 - 2 * morph.blend);
+
+    if (morph.visibility === 0 && this.activeArchetype !== morph.to) {
+      for (let i = 0; i < this.nodes.length; i++) {
+        const node = this.nodes[i];
+        const target = this.getArchetypeCoord(morph.to, i, this.nodes.length, currentRadius, elapsedTime);
+        node.x = target.x;
+        node.y = target.y;
+        node.vx = 0;
+        node.vy = 0;
+        node.targetX = target.x;
+        node.targetY = target.y;
+      }
+      this.activeArchetype = morph.to;
+    }
 
     // Disparo del instante de autogénesis (~7.2s): Onda expansiva de impacto y resonancia
     if (elapsedTime >= 7.2 && !this.selfAssemblyTriggered) {
@@ -640,15 +707,26 @@ export class SystemMembrane {
         n.targetX = pFrom.x * (1 - easedBlend) + pTo.x * easedBlend;
         n.targetY = pFrom.y * (1 - easedBlend) + pTo.y * easedBlend;
 
-        const dx = n.targetX - n.x;
-        const dy = n.targetY - n.y;
-
-        // Tensión morfológica firme para que la silueta sea inmediatamente reconocible y estable
-        const morphTension = isArchetypeMode ? (morph.blend > 0 ? 0.14 : 0.11) : 0.05;
-        const damping = isArchetypeMode ? 0.80 : 0.88;
-
-        n.vx = n.vx * damping + dx * morphTension;
-        n.vy = n.vy * damping + dy * morphTension;
+        const isFeaturedBirth = n === this.productionComponent && elapsedTime < PRODUCTION_END;
+        if (isFeaturedBirth) {
+          const progress = Math.min(1, (elapsedTime - COMPONENT_BIRTH) / (COMPONENT_CONNECTED - COMPONENT_BIRTH));
+          const blend = progress * progress * (3 - 2 * progress);
+          n.targetX = producer.x + (n.targetX - producer.x) * blend;
+          n.targetY = producer.y + (n.targetY - producer.y) * blend;
+          n.x = n.targetX;
+          n.y = n.targetY;
+          n.vx = 0;
+          n.vy = 0;
+        } else {
+          const dx = n.targetX - n.x;
+          const dy = n.targetY - n.y;
+          const morphTension = isArchetypeMode ? (morph.blend > 0 ? 0.14 : 0.11) : 0.05;
+          const damping = isArchetypeMode ? 0.80 : 0.88;
+          n.vx = n.vx * damping + dx * morphTension;
+          n.vy = n.vy * damping + dy * morphTension;
+          n.x += n.vx;
+          n.y += n.vy;
+        }
 
         // Crecimiento de nodos recién sintetizados
         if (n.birthProgress !== undefined && n.birthProgress < 1.0) {
@@ -657,8 +735,6 @@ export class SystemMembrane {
         }
 
         n.pulse = 1.0 + Math.sin(elapsedTime * 4.5 + n.pulseOffset) * 0.22 * (systemEnergy + 0.2);
-        n.x += n.vx;
-        n.y += n.vy;
 
         // Repulsión sutil sólo cuando no estamos en un arquetipo estricto
         if (!isArchetypeMode) {
@@ -699,17 +775,6 @@ export class SystemMembrane {
 
         // Respiración orgánica básica
         const breathing = Math.sin(elapsedTime * 2.8) * (3.5 * growth) + systemEnergy * (14 * growth);
-
-        // CINEMÁTICA DE NATACIÓN EN LA MEMBRANA DEL PEZ:
-        // Si estamos en modo PEZ, la cola de la membrana ondea en sincronía exacta con los nodos de la aleta caudal
-        if (morph.to === 'FISH' || (morph.from === 'FISH' && morph.blend < 0.6)) {
-          const cosA = Math.cos(pt.angle);
-          if (cosA < -0.15) {
-            const waveAmp = -cosA;
-            const swimOffset = Math.sin(elapsedTime * 4.8 - (cosA * 2.8)) * (currentRadius * 0.10 * waveAmp) * Math.sin(pt.angle);
-            baseMorphR += swimOffset;
-          }
-        }
 
         pt.restRadius = baseMorphR + breathing;
 
@@ -797,31 +862,277 @@ export class SystemMembrane {
     return r1 + (r2 - r1) * frac;
   }
 
+  drawFish(ctx, radius, elapsedTime) {
+    const tailWave = Math.sin(elapsedTime * 4.8) * radius * 0.09;
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.2)';
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.92)';
+    ctx.lineWidth = Math.max(1.5, radius * 0.012);
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = radius * 0.08;
+
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.63, 0);
+    ctx.quadraticCurveTo(-radius * 0.82, -radius * 0.03, -radius * 1.04, -radius * 0.34 + tailWave);
+    ctx.quadraticCurveTo(-radius * 0.99, -radius * 0.08 + tailWave, -radius * 0.91, tailWave);
+    ctx.quadraticCurveTo(-radius * 0.98, radius * 0.08 + tailWave, -radius * 1.04, radius * 0.34 + tailWave);
+    ctx.quadraticCurveTo(-radius * 0.81, radius * 0.03, -radius * 0.63, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.08, -radius * 0.4);
+    ctx.quadraticCurveTo(-radius * 0.02, -radius * 0.69, -radius * 0.36, -radius * 0.37);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(139, 92, 246, 0.24)';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.03, radius * 0.2);
+    ctx.quadraticCurveTo(radius * 0.18, radius * 0.32, -radius * 0.1, radius * 0.47);
+    ctx.quadraticCurveTo(-radius * 0.04, radius * 0.25, -radius * 0.27, radius * 0.17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.88, 0);
+    ctx.quadraticCurveTo(radius * 0.69, -radius * 0.37, radius * 0.27, -radius * 0.43);
+    ctx.quadraticCurveTo(-radius * 0.22, -radius * 0.49, -radius * 0.56, -radius * 0.25);
+    ctx.quadraticCurveTo(-radius * 0.69, -radius * 0.13, -radius * 0.7, 0);
+    ctx.quadraticCurveTo(-radius * 0.68, radius * 0.17, -radius * 0.51, radius * 0.29);
+    ctx.quadraticCurveTo(-radius * 0.16, radius * 0.49, radius * 0.29, radius * 0.42);
+    ctx.quadraticCurveTo(radius * 0.72, radius * 0.34, radius * 0.88, 0);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    const networkNodes = [
+      [0.48, 0], [0.22, -0.01], [-0.06, 0.02], [-0.34, 0], [-0.54, 0],
+      [0.08, -0.33], [0.18, -0.23], [0.09, 0.32], [0.18, 0.23],
+      [-0.1, -0.29], [-0.06, 0.3], [-0.36, -0.22], [-0.34, 0.23],
+      [-0.54, -0.12], [-0.54, 0.13]
+    ];
+    const networkEdges = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [1, 5], [5, 6], [1, 8], [8, 7],
+      [2, 9], [2, 10], [3, 11], [3, 12],
+      [4, 13], [4, 14], [5, 9], [10, 12], [11, 13], [12, 14]
+    ];
+
+    ctx.beginPath();
+    for (const [from, to] of networkEdges) {
+      const start = networkNodes[from];
+      const end = networkNodes[to];
+      ctx.moveTo(start[0] * radius, start[1] * radius);
+      ctx.lineTo(end[0] * radius, end[1] * radius);
+    }
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)';
+    ctx.lineWidth = Math.max(1.2, radius * 0.009);
+    ctx.shadowColor = '#8b5cf6';
+    ctx.shadowBlur = radius * 0.025;
+    ctx.stroke();
+
+    for (const [x, y] of networkNodes) {
+      ctx.beginPath();
+      ctx.arc(x * radius, y * radius, Math.max(2, radius * 0.017), 0, Math.PI * 2);
+      ctx.fillStyle = '#a5f3fc';
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = radius * 0.035;
+      ctx.fill();
+    }
+
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.4, -radius * 0.21);
+    ctx.quadraticCurveTo(radius * 0.28, 0, radius * 0.4, radius * 0.21);
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.95)';
+    ctx.lineWidth = Math.max(1.5, radius * 0.014);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(radius * 0.61, -radius * 0.13, radius * 0.047, 0, Math.PI * 2);
+    ctx.fillStyle = '#e0fbff';
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = radius * 0.11;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(radius * 0.62, -radius * 0.13, radius * 0.022, 0, Math.PI * 2);
+    ctx.fillStyle = '#07111b';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawProduction(ctx, elapsedTime) {
+    if (elapsedTime <= PRODUCTION_START || elapsedTime >= PRODUCTION_END) return;
+
+    const producer = this.nodes[PRODUCER_INDEX];
+    const component = this.productionComponent;
+    const fade = Math.min(1, (elapsedTime - PRODUCTION_START) / 0.45, (PRODUCTION_END - elapsedTime) / 0.65);
+
+    ctx.save();
+    ctx.globalAlpha *= fade;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = '#c084fc';
+    ctx.shadowBlur = 14;
+
+    if (component) {
+      ctx.beginPath();
+      ctx.moveTo(producer.x, producer.y);
+      ctx.lineTo(component.x, component.y);
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.82)';
+      ctx.stroke();
+    }
+
+    const focus = component || producer;
+    ctx.beginPath();
+    ctx.arc(focus.x, focus.y, Math.max(4, focus.radius) + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = '#e9d5ff';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawLeafSilhouette(ctx, radius, elapsedTime) {
+    ctx.scale(radius, radius);
+    ctx.rotate(Math.sin(elapsedTime * 1.8) * 0.018);
+    const fill = ctx.createLinearGradient(-0.5, -0.55, 0.52, 0.62);
+    fill.addColorStop(0, '#134e47');
+    fill.addColorStop(1, '#186155');
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#86efac';
+    ctx.shadowColor = '#34d399';
+    ctx.shadowBlur = 11;
+    ctx.lineWidth = 0.021;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.9);
+    ctx.bezierCurveTo(0.18, -0.66, 0.6, -0.46, 0.59, -0.03);
+    ctx.bezierCurveTo(0.58, 0.32, 0.26, 0.57, 0, 0.73);
+    ctx.bezierCurveTo(-0.27, 0.54, -0.59, 0.31, -0.59, -0.06);
+    ctx.bezierCurveTo(-0.59, -0.43, -0.23, -0.71, 0, -0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#bbf7d0';
+    ctx.lineWidth = 0.026;
+    ctx.beginPath();
+    ctx.moveTo(-0.04, 0.9);
+    ctx.quadraticCurveTo(0.06, 0.22, 0, -0.78);
+    ctx.stroke();
+
+    const veins = [[-0.46, 0.23, -0.61], [-0.17, 0.42, -0.37], [0.12, 0.52, -0.08], [0.39, 0.42, 0.22]];
+    ctx.strokeStyle = '#6ee7b7';
+    ctx.lineWidth = 0.012;
+    ctx.beginPath();
+    for (const [base, width, tip] of veins) {
+      for (const side of [-1, 1]) {
+        ctx.moveTo(0.01, base);
+        ctx.quadraticCurveTo(side * width * 0.58, base - 0.12, side * width, tip);
+      }
+    }
+    ctx.stroke();
+  }
+
+  _drawBeetleSilhouette(ctx, radius, elapsedTime, step = 0) {
+    ctx.scale(radius, radius);
+    ctx.shadowColor = '#e879f9';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = '#f0abfc';
+    ctx.lineWidth = 0.026;
+    ctx.beginPath();
+
+    const legs = [
+      [0.29, -0.43, 0.53, -0.48, 0.70, -0.66],
+      [0.39, -0.2, 0.65, -0.21, 0.83, -0.04],
+      [0.36, 0.15, 0.61, 0.33, 0.73, 0.56]
+    ];
+    for (const side of [-1, 1]) {
+      const antennaSway = Math.sin(elapsedTime * 7.5 + side) * 0.023;
+      ctx.moveTo(0.11 * side, -0.62);
+      ctx.quadraticCurveTo(0.2 * side, -0.78, (0.37 + antennaSway) * side, -0.88);
+      for (const [index, [rootX, rootY, jointX, jointY, tipX, tipY]] of legs.entries()) {
+        // Dos trípodes alternados: delantera y trasera de un lado, media del otro.
+        const phase = Math.PI * (step + index + (side === 1 ? 1 : 0));
+        const stride = Math.min(1, step);
+        const swing = Math.cos(phase) * stride * 0.105;
+        const lift = Math.max(0, Math.sin(phase)) * stride * 0.042;
+        ctx.moveTo(rootX * side, rootY);
+        ctx.lineTo((jointX - lift) * side, jointY + swing * 0.45);
+        ctx.quadraticCurveTo((jointX + 0.08 - lift) * side, jointY + swing * 0.65, (tipX - lift) * side, tipY + swing);
+      }
+    }
+    ctx.stroke();
+
+    const shell = ctx.createLinearGradient(-0.46, -0.45, 0.47, 0.58);
+    shell.addColorStop(0, '#6b245e');
+    shell.addColorStop(1, '#40164f');
+    ctx.fillStyle = shell;
+    ctx.strokeStyle = '#f0abfc';
+    ctx.lineWidth = 0.021;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.73);
+    ctx.quadraticCurveTo(0.2, -0.73, 0.22, -0.56);
+    ctx.bezierCurveTo(0.46, -0.53, 0.54, -0.32, 0.52, -0.1);
+    ctx.bezierCurveTo(0.59, 0.35, 0.36, 0.73, 0, 0.74);
+    ctx.bezierCurveTo(-0.36, 0.73, -0.59, 0.35, -0.52, -0.1);
+    ctx.bezierCurveTo(-0.54, -0.32, -0.46, -0.53, -0.22, -0.56);
+    ctx.quadraticCurveTo(-0.2, -0.73, 0, -0.73);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#e9a4ee';
+    ctx.lineWidth = 0.014;
+    ctx.beginPath();
+    ctx.moveTo(-0.49, -0.29);
+    ctx.quadraticCurveTo(0, -0.15, 0.49, -0.29);
+    ctx.moveTo(0, -0.22);
+    ctx.quadraticCurveTo(0.015, 0.32, 0, 0.7);
+    ctx.stroke();
+  }
+
   /**
-   * Renderizado en Canvas 2D con estética dark bioluminiscente.
-   * ORDEN DE CAPAS (atrás → adelante):
-   *   1. Membrana envolvente (fondo translúcido + borde luminoso)
-   *   2. Onda expansiva de autogénesis
-   *   3. Enlaces esqueléticos anatómicos
-   *   4. Nodos bioluminiscentes
-   *   5. Rasgos icónicos (ojo del pez, antenas del escarabajo, ápice de la hoja)
+   * Renderiza la membrana, la onda de autogénesis, los enlaces, los nodos
+   * y los rasgos anatómicos en ese orden.
    */
   draw(ctx) {
     ctx.save();
-    ctx.translate(this.cx, this.cy);
 
     const t = this.lastElapsedTime || 0;
     const growth = this.getGrowthFactor(t);
     const currentBaseRadius = this.baseRadius * growth;
     const willActive = this.nodes[0] ? (this.nodes[0].willFactor || 0) : 0;
     const morph = this.getMorphState(t);
+    if (morph.visibility <= 0) {
+      ctx.restore();
+      return;
+    }
+    ctx.translate(this.cx + morph.offsetX, this.cy);
+    ctx.scale(morph.scale, morph.scale);
+    if (morph.rotation) ctx.rotate(morph.rotation);
+    ctx.globalAlpha *= morph.visibility;
+
     const isArchetypeMode = morph.from !== 'CELL' || morph.to !== 'CELL';
+    const hasSilhouette = morph.to === 'PLANT' || morph.to === 'BEETLE';
+    const silhouette = morph.from === morph.to ? 1 : morph.blend * morph.blend * (3 - 2 * morph.blend);
 
     // ==========================================
     // 1. MEMBRANA CELULAR AUTODELIMITADA — SE DIBUJA PRIMERO (DETRÁS DE TODO)
     //    La frontera envuelve al organismo como fondo; los nodos y enlaces se pintan encima.
     // ==========================================
     if (this.opacity > 0.01) {
+      ctx.save();
+      if (hasSilhouette) ctx.globalAlpha *= 1 - silhouette * 0.55;
       ctx.beginPath();
 
       const pts = this.points;
@@ -894,7 +1205,7 @@ export class SystemMembrane {
       ctx.shadowBlur = 8 * this.opacity;
       ctx.stroke();
 
-      ctx.shadowBlur = 0;
+      ctx.restore();
     }
 
     // 2. Onda expansiva de Autogénesis ("... una red que se fabrica a sí misma")
@@ -907,6 +1218,24 @@ export class SystemMembrane {
       ctx.shadowBlur = 25 * this.assemblyWave.alpha;
       ctx.stroke();
       ctx.shadowBlur = 0;
+    }
+
+    if (morph.to === 'FISH') {
+      this.drawFish(ctx, currentBaseRadius, t);
+    }
+
+    if (hasSilhouette && silhouette > 0) {
+      ctx.save();
+      ctx.globalAlpha *= silhouette;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (morph.to === 'PLANT') {
+        this._drawLeafSilhouette(ctx, currentBaseRadius, t);
+      } else {
+        this._drawBeetleSilhouette(ctx, currentBaseRadius, t, morph.step);
+      }
+      ctx.restore();
+      ctx.globalAlpha *= 1 - silhouette * 0.83;
     }
 
     // ========================================================
@@ -941,7 +1270,7 @@ export class SystemMembrane {
           }
         }
       }
-    } else {
+    } else if (morph.to !== 'FISH') {
       // MODO METAMORFOSIS VIVA (Planta -> Pez -> Escarabajo):
       // Dibuja los enlaces esqueléticos anatómicos con alta nitidez y contraste bioluminiscente.
 
@@ -1047,87 +1376,64 @@ export class SystemMembrane {
     }
 
     // Enlaces de reorganización por impacto (magenta brillante reactivo)
-    for (let i = 0; i < this.transientLinks.length; i++) {
-      const link = this.transientLinks[i];
-      const na = this.nodes[link.a];
-      const nb = this.nodes[link.b];
-      if (na && nb) {
-        ctx.beginPath();
-        ctx.moveTo(na.x, na.y);
-        ctx.lineTo(nb.x, nb.y);
-        ctx.strokeStyle = `rgba(217, 70, 239, ${link.life * 0.9})`;
-        ctx.lineWidth = 2.2 * link.life;
-        ctx.shadowColor = '#d946ef';
-        ctx.shadowBlur = 14 * link.life;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+    if (morph.to !== 'FISH') {
+      for (let i = 0; i < this.transientLinks.length; i++) {
+        const link = this.transientLinks[i];
+        const na = this.nodes[link.a];
+        const nb = this.nodes[link.b];
+        if (na && nb) {
+          ctx.beginPath();
+          ctx.moveTo(na.x, na.y);
+          ctx.lineTo(nb.x, nb.y);
+          ctx.strokeStyle = `rgba(217, 70, 239, ${link.life * 0.9})`;
+          ctx.lineWidth = 2.2 * link.life;
+          ctx.shadowColor = '#d946ef';
+          ctx.shadowBlur = 14 * link.life;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
       }
     }
 
     // ==========================================
     // 4. NODOS INTERNOS BIOLUMINISCENTES
     // ==========================================
-    for (let i = 0; i < this.nodes.length; i++) {
-      const n = this.nodes[i];
-      const currentRadius = n.radius * (n.pulse || 1.0);
+    if (morph.to !== 'FISH') {
+      for (let i = 0; i < this.nodes.length; i++) {
+        const n = this.nodes[i];
+        const currentRadius = n.radius * (n.pulse || 1.0);
 
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, currentRadius, 0, Math.PI * 2);
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, currentRadius, 0, Math.PI * 2);
 
-      let nodeColor = '#8b5cf6'; // Violeta base
-      if (willActive > 0.3) {
-        nodeColor = '#c084fc';
-      } else if (morph.to === 'PLANT') {
-        nodeColor = (i === 0) ? '#34d399' : (i <= 6 ? '#22d3ee' : '#a855f7');
-      } else if (morph.to === 'FISH') {
-        nodeColor = (i === 1) ? '#ffffff' : (i === 19 || i === 22 ? '#38bdf8' : '#818cf8');
-      } else if (morph.to === 'BEETLE') {
-        nodeColor = (i === 0 || i === 2) ? '#22d3ee' : (i >= 19 ? '#e879f9' : '#c084fc');
+        let nodeColor = '#8b5cf6';
+        if (willActive > 0.3) {
+          nodeColor = '#c084fc';
+        } else if (morph.to === 'PLANT') {
+          nodeColor = (i === 0) ? '#34d399' : (i <= 6 ? '#22d3ee' : '#a855f7');
+        } else if (morph.to === 'BEETLE') {
+          nodeColor = (i === 0 || i === 2) ? '#22d3ee' : (i >= 19 ? '#e879f9' : '#c084fc');
+        }
+
+        ctx.fillStyle = nodeColor;
+        ctx.shadowColor = nodeColor;
+        ctx.shadowBlur = 12 + willActive * 14;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, currentRadius * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
       }
-
-      ctx.fillStyle = nodeColor;
-      ctx.shadowColor = nodeColor;
-      ctx.shadowBlur = 12 + willActive * 14;
-      ctx.fill();
-
-      // Centro luminoso incandescente
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, currentRadius * 0.45, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
     }
     ctx.shadowBlur = 0;
+
+    this._drawProduction(ctx, t);
 
     // ===================================================
     // 5. RASGOS ANATÓMICOS ICÓNICOS (Signos distintivos clave)
     // ===================================================
-    if (morph.to === 'FISH' || (morph.from === 'FISH' && morph.blend < 0.6)) {
-      // OJO BIOLUMINISCENTE DEL PEZ (Nodo 1): Iris cian, pupila oscura, destello blanco
-      const nEye = this.nodes[1];
-      if (nEye) {
-        ctx.save();
-        // Anillo exterior cian
-        ctx.beginPath();
-        ctx.arc(nEye.x, nEye.y, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#22d3ee';
-        ctx.shadowColor = '#22d3ee';
-        ctx.shadowBlur = 16;
-        ctx.fill();
-
-        // Pupila oscura
-        ctx.beginPath();
-        ctx.arc(nEye.x, nEye.y, 3.8, 0, Math.PI * 2);
-        ctx.fillStyle = '#05030a';
-        ctx.fill();
-
-        // Destello especular blanco
-        ctx.beginPath();
-        ctx.arc(nEye.x + 1.2, nEye.y - 1.2, 1.4, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.restore();
-      }
-    } else if (morph.to === 'BEETLE' || (morph.from === 'BEETLE' && morph.blend < 0.6)) {
+    if (morph.to === 'BEETLE' || (morph.from === 'BEETLE' && morph.blend < 0.6)) {
       // ANTENAS Y GARRAS DEL ESCARABAJO: Puntas incandescentes
       ctx.save();
       const tips = [this.nodes[0], this.nodes[2], this.nodes[19], this.nodes[22], this.nodes[23], this.nodes[26], this.nodes[27], this.nodes[30]];

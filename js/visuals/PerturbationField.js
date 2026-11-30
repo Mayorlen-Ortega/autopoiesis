@@ -4,15 +4,19 @@
  * Partículas exteriores en cian luminoso (#22d3ee) matemáticamente sincronizadas
  * con los PannerNode 8D (x, y, z) del audio espacial HRTF.
  * Al chocar con la membrana, la deforman físicamente, absorben energía y
- * gatillan la reorganización interna (Acoplamiento Estructural).
+ * y generan chispas visuales de acoplamiento estructural.
  * ============================================================================
  */
 
+const FISH_APPROACH_START = 39.4;
+const FISH_CONTACT_TIME = 41.65;
+const FISH_RETREAT_END = 42.75;
+const FISH_CONTACT_ANGLE = -Math.PI * 3 / 16;
+
 export class PerturbationField {
-  constructor(environmentSound, systemMembrane, systemSound) {
+  constructor(environmentSound, systemMembrane) {
     this.envSound = environmentSound;
     this.membrane = systemMembrane;
-    this.sysSound = systemSound;
 
     this.cx = 0;
     this.cy = 0;
@@ -27,6 +31,7 @@ export class PerturbationField {
 
     // Chispas de impacto bioluminiscentes generadas en colisiones
     this.impactSparks = [];
+    this.fishEncounter = null;
 
     this._initMicroParticles();
   }
@@ -57,8 +62,10 @@ export class PerturbationField {
   /**
    * Actualización determinista en cada frame.
    */
-  update(elapsedTime, envEnergy, dt = 0.016) {
+  update(elapsedTime, envEnergy, dt = 0.016, allowAmbientCollisions = true) {
     const emitters = this.envSound.emitters;
+    const featuredEncounter = elapsedTime >= FISH_APPROACH_START && elapsedTime < FISH_RETREAT_END;
+    this._updateFishEncounter(elapsedTime, featuredEncounter);
 
     // ==========================================
     // 1. PARTÍCULAS ANCLA (Sincronizadas con PannerNode 8D)
@@ -95,7 +102,7 @@ export class PerturbationField {
       if (p.trails.length > 14) p.trails.pop();
 
       // Detección de colisión / Acoplamiento Estructural con la membrana
-      if (this.membrane.opacity > 0.1 && p.cooldown <= 0) {
+      if (allowAmbientCollisions && !featuredEncounter && this.membrane.opacity > 0.1 && p.cooldown <= 0) {
         // Ángulo de impacto relativo al centro
         const impactAngle = Math.atan2(p.screenY - this.cy, p.screenX - this.cx);
         const membraneRadius = this.membrane.getRadiusAtAngle(impactAngle);
@@ -106,10 +113,7 @@ export class PerturbationField {
           const impactForce = 1.0 + envEnergy * 1.5;
           this.membrane.deformAtAngle(impactAngle, impactForce);
 
-          // B. Respuesta de reorganización armónica interna (Autopoiesis)
-          this.sysSound.triggerInternalReorganization(impactForce);
-
-          // C. Generación de chispas bioluminiscentes de impacto
+          // B. Generación de chispas bioluminiscentes de impacto
           this._spawnSparks(p.screenX, p.screenY, impactAngle);
 
           p.cooldown = 0.45; // Evitar colisiones repetidas instantáneas
@@ -159,6 +163,39 @@ export class PerturbationField {
     }
   }
 
+  _updateFishEncounter(elapsedTime, active) {
+    if (!active) {
+      this.fishEncounter = null;
+      return;
+    }
+
+    const encounter = this.fishEncounter ??= {};
+    const sinceContact = elapsedTime - FISH_CONTACT_TIME;
+    const approach = Math.min(1, (elapsedTime - FISH_APPROACH_START) / (FISH_CONTACT_TIME - FISH_APPROACH_START));
+    const retreat = Math.max(0, sinceContact / (FISH_RETREAT_END - FISH_CONTACT_TIME));
+    const angle = FISH_CONTACT_ANGLE;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const edge = this.membrane.getRadiusAtAngle(angle) / this.scale;
+    const contact = sinceContact >= 0 && encounter.contactRadius === undefined;
+    if (contact) {
+      encounter.contactRadius = edge;
+      this.membrane.deformAtAngle(angle, 7.5);
+      this._spawnSparks(this.cx + cos * edge * this.scale, this.cy + sin * edge * this.scale, angle);
+    }
+
+    const radius = (encounter.contactRadius ?? edge) + 2.7 * (1 - approach) + 1.8 * Math.sqrt(retreat);
+    encounter.x = this.cx + cos * radius * this.scale;
+    encounter.y = this.cy + sin * radius * this.scale;
+    encounter.opacity = Math.min(1, approach * 7, (1 - retreat) * 2.4);
+    encounter.impactGlow = Math.max(0, 1 - sinceContact / 0.58);
+    encounter.retreating = sinceContact >= 0;
+
+    if (!encounter.retreating || contact) {
+      this.envSound.updateFishEncounter(cos * radius, sin * radius / 0.72, approach, contact);
+    }
+  }
+
   /**
    * Genera una explosión de chispas bioluminiscentes en el punto de contacto.
    */
@@ -184,6 +221,9 @@ export class PerturbationField {
    * Renderizado en Canvas 2D.
    */
   draw(ctx) {
+    ctx.save();
+    ctx.globalAlpha *= 1 - (this.fishEncounter?.opacity ?? 0) * 0.63;
+
     // 1. Estelas y partículas del Enjambre de Micro-perturbaciones
     for (let i = 0; i < this.microParticles.length; i++) {
       const mp = this.microParticles[i];
@@ -245,6 +285,8 @@ export class PerturbationField {
       ctx.shadowBlur = 0;
     }
 
+    ctx.restore();
+
     // 3. Chispas de Impacto (Rebote elástico)
     for (let i = 0; i < this.impactSparks.length; i++) {
       const s = this.impactSparks[i];
@@ -256,5 +298,51 @@ export class PerturbationField {
       ctx.fill();
       ctx.shadowBlur = 0;
     }
+
+    if (this.fishEncounter) this._drawFishEncounter(ctx, this.fishEncounter);
+  }
+
+  _drawFishEncounter(ctx, encounter) {
+    const { x, y, opacity, impactGlow, retreating, contactRadius } = encounter;
+    const cos = Math.cos(FISH_CONTACT_ANGLE);
+    const sin = Math.sin(FISH_CONTACT_ANGLE);
+    const tailLength = this.scale * 0.84 * (retreating ? -1 : 1);
+    const tailX = x + cos * tailLength;
+    const tailY = y + sin * tailLength;
+    const trail = ctx.createLinearGradient(x, y, tailX, tailY);
+    trail.addColorStop(0, '#a5f3fc');
+    trail.addColorStop(1, 'rgba(34, 211, 238, 0)');
+
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3.8;
+    ctx.strokeStyle = trail;
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(tailX, tailY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ecfeff';
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(4, this.scale * 0.14), 0, Math.PI * 2);
+    ctx.fill();
+
+    if (retreating && impactGlow > 0) {
+      ctx.strokeStyle = `rgba(165, 243, 252, ${impactGlow})`;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.arc(
+        this.cx + cos * contactRadius * this.scale,
+        this.cy + sin * contactRadius * this.scale,
+        this.scale * (0.1 + (1 - impactGlow) * 0.44),
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }

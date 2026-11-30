@@ -7,12 +7,12 @@
  */
 
 import { AudioEngine } from './audio/AudioEngine.js?v=20261123_spatial';
-import { SystemSound } from './audio/SystemSound.js?v=20261123_spatial';
-import { EnvironmentSound } from './audio/EnvironmentSound.js?v=20261123_spatial';
+import { SystemSound } from './audio/SystemSound.js?v=20261129_marimba_mix';
+import { EnvironmentSound } from './audio/EnvironmentSound.js?v=20261129_marimba_mix';
 import { CanvasRenderer } from './visuals/CanvasRenderer.js?v=20261123_spatial';
-import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261123_spatial';
-import { PerturbationField } from './visuals/PerturbationField.js?v=20261123_spatial';
-import { TimelineManager } from './timeline/TimelineManager.js?v=20261123_spatial';
+import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261129_soft_ambience';
+import { PerturbationField } from './visuals/PerturbationField.js?v=20261129_foley';
+import { TimelineManager } from './timeline/TimelineManager.js?v=20261129_beetle_text';
 
 class AutopoiesisApp {
   constructor() {
@@ -135,11 +135,12 @@ class AutopoiesisApp {
     // 2. Actualizar línea de tiempo y audio
     this.timeline.update(elapsedTime);
     this.systemSound.update(elapsedTime);
-    this.envSound.update(elapsedTime);
+    const morph = this.membrane.getMorphState(elapsedTime);
+    this.envSound.update(elapsedTime, morph, this.renderer.width);
 
     // 3. Actualizar física de la membrana y perturbaciones 8D
     this.membrane.update(elapsedTime, systemEnergy, dt);
-    this.perturbations.update(elapsedTime, envEnergy, dt);
+    this.perturbations.update(elapsedTime, envEnergy, dt, !morph.step);
 
     // 4. Renderizado reactivo en Canvas 2D
     this.renderer.clear();

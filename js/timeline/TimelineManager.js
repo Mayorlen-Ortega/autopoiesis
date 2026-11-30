@@ -15,7 +15,6 @@ export class TimelineManager {
     // Elementos del DOM
     this.timeCurrentEl = document.getElementById('time-current');
     this.timeTotalEl = document.getElementById('time-total');
-    this.progressBarEl = document.getElementById('progress-bar');
     this.actBadgeEl = document.getElementById('act-badge');
     this.narrativeTextEl = document.getElementById('narrative-text');
     this.modalEndEl = document.getElementById('modal-end');
@@ -27,6 +26,7 @@ export class TimelineManager {
 
     // Configuración poética y temporal de los Actos y Reinos Biológicos
     this.cues = [
+
       {
         id: 'ACT_I',
         name: 'Acto I: Caos y Autogénesis',
@@ -34,18 +34,18 @@ export class TimelineManager {
         endTime: 15.0,
         text: '“Todo ser vivo es una red que se fabrica a sí misma.”',
         textIn: 2.5,
-        textOut: 13.0,
+        textOut: 12.5,
         isAuthor: false,
         duckAudio: false
       },
       {
-        id: 'ACT_II_CELL',
-        name: 'Acto II: Célula Primordial',
+        id: 'ACT_I_FRONTIER',
+        name: 'Acto I: Caos y Autogénesis',
         startTime: 15.0,
         endTime: 25.0,
-        text: '“Traza su propia frontera para distinguir el adentro del afuera.”',
+        text: '\u201cLa frontera se traza desde dentro.\u201d',
         textIn: 16.0,
-        textOut: 23.5,
+        textOut: 23.0,
         isAuthor: false,
         duckAudio: false
       },
@@ -54,7 +54,7 @@ export class TimelineManager {
         name: 'Acto II: Reino Vegetal (Planta)',
         startTime: 25.0,
         endTime: 36.0,
-        text: '“Autoproducción”',
+        text: '\u201cEn cada forma de vida, una red produce y conserva la organización que la hace posible.\u201d',
         textIn: 26.5,
         textOut: 34.5,
         isAuthor: false,
@@ -65,7 +65,7 @@ export class TimelineManager {
         name: 'Acto III: Reino Animal (Pez)',
         startTime: 36.0,
         endTime: 46.5,
-        text: '“Clausura operacional”',
+        text: 'El entorno perturba; la red se reorganiza sin perder su identidad.',
         textIn: 37.5,
         textOut: 45.0,
         isAuthor: false,
@@ -76,7 +76,7 @@ export class TimelineManager {
         name: 'Acto IV: Reino Artrópodo (Escarabajo)',
         startTime: 46.5,
         endTime: 53.5,
-        text: '“Conservación de la organización.”',
+        text: 'La vida continúa mientras la red siga produciendo las partes que la sostienen.',
         textIn: 47.5,
         textOut: 52.8,
         isAuthor: false,
@@ -115,13 +115,7 @@ export class TimelineManager {
       this.timeCurrentEl.textContent = formatted;
     }
 
-    // 2. Barra de progreso determinista (0% -> 100%)
-    const progressPercent = (t / this.totalDuration) * 100;
-    if (this.progressBarEl) {
-      this.progressBarEl.style.width = `${progressPercent.toFixed(2)}%`;
-    }
-
-    // 3. Gestión de Actos y Textos Narrativos
+    // 2. Gestión de Actos y Textos Narrativos
     for (let i = 0; i < this.cues.length; i++) {
       const cue = this.cues[i];
       if (t >= cue.startTime && t < cue.endTime) {
@@ -159,7 +153,7 @@ export class TimelineManager {
       }
     }
 
-    // 4. Fade-out maestro determinista sincronizado en los últimos 2.0 segundos (58.0s a 60.0s)
+    // 3. Fade-out maestro determinista sincronizado en los últimos 2.0 segundos (58.0s a 60.0s)
     if (t >= 58.0 && !this.fadeTriggered) {
       this.fadeTriggered = true;
       if (this.engine && this.engine.ctx) {
@@ -169,13 +163,14 @@ export class TimelineManager {
       }
     }
 
-    // 5. Cierre definitivo al segundo 60.0
+    // 4. Cierre definitivo al segundo 60.0
     if (elapsedTime >= this.totalDuration) {
       if (!this.isCompleted) {
         this._complete();
       }
     }
   }
+
 
   _showText(text, isAuthor = false) {
     if (!this.narrativeTextEl) return;
@@ -192,9 +187,11 @@ export class TimelineManager {
     this.narrativeTextEl.classList.add('visible');
   }
 
+
   _hideText() {
     if (!this.narrativeTextEl) return;
     this.narrativeTextEl.classList.remove('visible');
+    this.narrativeTextEl.textContent = '';
   }
 
   _complete() {
@@ -206,9 +203,6 @@ export class TimelineManager {
 
     if (this.timeCurrentEl) {
       this.timeCurrentEl.textContent = '01:00';
-    }
-    if (this.progressBarEl) {
-      this.progressBarEl.style.width = '100%';
     }
     if (this.actBadgeEl) {
       this.actBadgeEl.textContent = 'Obra Completa';

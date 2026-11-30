@@ -17,6 +17,10 @@ export class EnvironmentSound {
 
     this.emitters = [];
     this.isStarted = false;
+    this.fishEncounterSound = null;
+    this.leafWindPlayed = false;
+    this.fishWaterPlayed = false;
+    this.lastBeetleStep = -1;
 
     // Ruido blanco para síntesis granular
     this.noiseBuffer = null;
@@ -67,8 +71,8 @@ export class EnvironmentSound {
       })
     ];
 
-    // Vibráfono: motivo y variaciones por acto. Duraciones en pulsos.
-    this.emitters.push(this._createEmitter({
+    // Las variaciones conservan el dibujo rítmico del primer motivo.
+    const marimba = this._createEmitter({
       id: 3,
       type: 'marimba', // Conserva el identificador original para la capa visual.
       initialAngle: Math.PI * 0.65,
@@ -78,28 +82,10 @@ export class EnvironmentSound {
       color: '#38bdf8',
       bpm: 60,
       mixLevel: 0.416,
-      noteGain: 0.12,
-      phrases: [
-        // I: silencio hasta el Acto II
-        [{note:null, beats:4}],
-        // II: motivo principal
-        [{note:'C4', beats:1.5, velocity:0.65}, {note:'G4', beats:0.5, velocity:0.45},
-         {note:'Eb5', beats:1, velocity:0.6}, {note:'D5', beats:1, velocity:0.45},
-         {note:'G4', beats:2, velocity:0.5}, {note:null, beats:2}],
-        // III: variación rítmica y melódica
-        [{note:'C4', beats:0.5, velocity:0.65}, {note:'G4', beats:0.5, velocity:0.5},
-         {note:'Eb5', beats:1.5, velocity:0.75}, {note:'F5', beats:0.5, velocity:0.4},
-         {note:'D5', beats:1, velocity:0.55}, {note:'G4', beats:2, velocity:0.45},
-         {note:null, beats:2}],
-        // IV: motivo aumentado y reposo
-        [{note:'C4', beats:2, velocity:0.55}, {note:'G4', beats:1, velocity:0.4},
-         {note:'Eb5', beats:2, velocity:0.5}, {note:'D5', beats:1, velocity:0.35},
-         {note:'C5', beats:3, velocity:0.3}, {note:null, beats:3}]
-      ],
-      phraseIndex: 0,
-      currentAct: -1,
-      nextBeatTime: 0
-    }));
+      noteGain: 0.12
+    });
+    this.emitters.push(marimba);
+    this._scheduleMarimba(marimba);
 
     this.isStarted = true;
   }
@@ -165,7 +151,7 @@ export class EnvironmentSound {
   /**
    * Actualización determinista en cada frame basada en el tiempo de la obra.
    */
-  update(elapsedTime) {
+  update(elapsedTime, morph, screenWidth) {
     if (!this.isStarted) return;
     const now = this.ctx.currentTime;
 
@@ -249,10 +235,6 @@ export class EnvironmentSound {
         em.lastGrainTime = now;
       }
 
-      if (em.type === 'marimba') {
-        this._updateVibraphone(em, elapsedTime, now);
-      }
-
       if (em.type === 'sweep' && em.internalNodes.filter && em.internalNodes.sweepGain) {
         if (elapsedTime < 15.0) {
           // Acto I: Barrido wa-wa activo y caótico
@@ -267,6 +249,168 @@ export class EnvironmentSound {
           em.internalNodes.filter.frequency.setTargetAtTime(slowSweep, now, 0.1);
         }
       }
+    }
+
+    this._updateFoley(elapsedTime, morph, screenWidth, now);
+  }
+
+  _updateFoley(elapsedTime, morph, screenWidth, now) {
+    if (morph.to === 'PLANT' && elapsedTime >= 25.5 && !this.leafWindPlayed) {
+      this.leafWindPlayed = true;
+      // Dos ráfagas suaves como el roce de una hoja.
+      this._playFoleyNoise(now, {
+        duration: 3.4, attack: 1.15, level: 0.026, filterType: 'lowpass',
+        frequency: 420, endFrequency: 560, q: 0.15, pan: -0.24, endPan: 0.10
+      });
+      this._playFoleyNoise(now + 4.6, {
+        duration: 3.3, attack: 1.25, level: 0.020, filterType: 'lowpass',
+        frequency: 515, endFrequency: 365, q: 0.15, pan: 0.16, endPan: -0.18
+      });
+    }
+
+    if (morph.to === 'FISH' && morph.departing && !this.fishWaterPlayed) {
+      this.fishWaterPlayed = true;
+      // Burbujas irregulares de distinto tamaño que siguen la salida del pez.
+      const bubbles = [
+        { delay: 0.04, frequency: 285, duration: 0.24, level: 0.012, pan: 0.10 },
+        { delay: 0.15, frequency: 510, duration: 0.13, level: 0.009, pan: 0.22 },
+        { delay: 0.24, frequency: 360, duration: 0.20, level: 0.014, pan: 0.32 },
+        { delay: 0.39, frequency: 610, duration: 0.12, level: 0.009, pan: 0.47 },
+        { delay: 0.46, frequency: 310, duration: 0.23, level: 0.011, pan: 0.54 },
+        { delay: 0.67, frequency: 460, duration: 0.16, level: 0.007, pan: 0.68 }
+      ];
+      for (const bubble of bubbles) this._playWaterBubble(now + bubble.delay, bubble);
+    }
+
+    if (morph.to === 'BEETLE' && morph.step > 0 && morph.visibility > 0) {
+      const step = Math.floor(morph.step);
+      if (step !== this.lastBeetleStep) {
+        this.lastBeetleStep = step;
+        const distance = Math.min(1, morph.offsetX / Math.max(1, screenWidth * 0.5));
+        const alternation = step % 2 === 0 ? -1 : 1;
+        const pan = Math.max(-1, Math.min(1, distance * 0.80 + alternation * 0.08));
+        this._playFoleyNoise(now, {
+          duration: 0.07,
+          attack: 0.006,
+          level: (0.039 + alternation * 0.004) * (1 - distance * 0.68),
+          frequency: 1250 + alternation * 150,
+          endFrequency: 630,
+          q: 1.6,
+          pan
+        });
+      }
+    }
+  }
+
+  _playFoleyNoise(time, { duration, attack, level, frequency, endFrequency, filterType = 'bandpass', q = 0.65, pan, endPan = pan }) {
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    source.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(frequency, time);
+    filter.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(level, time + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    const stereo = this.ctx.createStereoPanner();
+    stereo.pan.setValueAtTime(pan, time);
+    stereo.pan.linearRampToValueAtTime(endPan, time + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(stereo);
+    stereo.connect(this.engine.environmentBus);
+
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+      stereo.disconnect();
+    };
+    source.start(time, Math.random() * 0.7);
+    source.stop(time + duration);
+  }
+
+  _playWaterBubble(time, { frequency, duration, level, pan }) {
+    const bubble = this.ctx.createOscillator();
+    bubble.type = 'sine';
+    bubble.frequency.setValueAtTime(frequency, time);
+    bubble.frequency.exponentialRampToValueAtTime(frequency * 1.32, time + duration * 0.46);
+    bubble.frequency.exponentialRampToValueAtTime(frequency * 1.39, time + duration);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(level, time + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    const stereo = this.ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    bubble.connect(gain);
+    gain.connect(stereo);
+    stereo.connect(this.engine.environmentBus);
+
+    bubble.onended = () => {
+      bubble.disconnect();
+      gain.disconnect();
+      stereo.disconnect();
+    };
+    bubble.start(time);
+    bubble.stop(time + duration);
+  }
+
+  updateFishEncounter(x, z, approach, contact) {
+    const now = this.ctx.currentTime;
+    if (!this.fishEncounterSound) {
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.noiseBuffer;
+      source.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = 1.1;
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.0001;
+      const panner = this.engine.createHRTFPanner(x, 0, z);
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(panner);
+      panner.connect(this.engine.environmentBus);
+
+      this.fishEncounterSound = { source, filter, gain, panner };
+      source.onended = () => {
+        source.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+        panner.disconnect();
+        this.fishEncounterSound = null;
+      };
+      source.start(now);
+      source.stop(now + 3.2);
+    }
+
+    const { source, filter, gain, panner } = this.fishEncounterSound;
+    panner.positionX.setTargetAtTime(x, now, 0.025);
+    panner.positionZ.setTargetAtTime(z, now, 0.025);
+
+    if (contact) {
+      const level = gain.gain.value;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(level, now);
+      gain.gain.linearRampToValueAtTime(0.30, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+      filter.frequency.cancelScheduledValues(now);
+      filter.frequency.setValueAtTime(2400, now);
+      filter.frequency.exponentialRampToValueAtTime(720, now + 0.5);
+      source.stop(now + 0.62);
+    } else {
+      gain.gain.setTargetAtTime(0.0001 + 0.17 * approach ** 1.8, now, 0.06);
+      filter.frequency.setTargetAtTime(850 + approach * 1250, now, 0.08);
     }
   }
 
@@ -308,28 +452,36 @@ export class EnvironmentSound {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  _updateVibraphone(em, elapsedTime, now) {
-    if (elapsedTime >= 60) return;
-    const act = elapsedTime < 15 ? 0 : elapsedTime < 30 ? 1 : elapsedTime < 48 ? 2 : 3;
-    if (em.currentAct !== act) {
-      em.currentAct = act;
-      em.phraseIndex = 0;
-      em.nextBeatTime = elapsedTime;
+  _scheduleMarimba(emitter) {
+    const rhythm = [
+      { beat: 0, length: 1.5, velocity: 0.65 },
+      { beat: 1.5, length: 0.5, velocity: 0.45 },
+      { beat: 2, length: 1, velocity: 0.60 },
+      { beat: 3, length: 1, velocity: 0.45 },
+      { beat: 4, length: 2, velocity: 0.50 }
+    ];
+    const motif = ['C4', 'G4', 'Eb5', 'D5', 'G4'];
+    const phrases = [
+      { notes: motif, intensity: 1 },
+      { notes: motif, intensity: 1 },
+      { notes: ['C4', 'G4', 'F5', 'Eb5', 'G4'], intensity: 1.75 },
+      { notes: ['C4', 'G4', 'Eb5', 'D5', 'G4'], intensity: 1.72 },
+      { notes: ['C4', 'G4', 'Eb5', 'D5', 'C5'], intensity: 1.75 },
+      { notes: ['C4', 'G4', 'Eb5', 'C4', 'C5'], intensity: 1.18 }
+    ];
+    const beatSeconds = 60 / emitter.bpm;
+    const start = 15;
+    const phraseBeats = 8;
+
+    // Programar en el reloj de audio evita cortes al cambiar de acto o perder fotogramas.
+    for (const [index, phrase] of phrases.entries()) {
+      for (const [noteIndex, event] of rhythm.entries()) {
+        const elapsed = start + (index * phraseBeats + event.beat) * beatSeconds;
+        const duration = Math.min(event.length * beatSeconds * 1.2, 60 - elapsed);
+        this._triggerMarimbaNote(emitter, this.engine.startTime + elapsed,
+          phrase.notes[noteIndex], duration, event.velocity * phrase.intensity);
+      }
     }
-    if (elapsedTime < em.nextBeatTime) return;
-    const phrase = em.phrases[act];
-    const event = phrase[em.phraseIndex];
-    const beatSeconds = 60 / em.bpm;
-    const duration = event.beats * beatSeconds;
-    if (event.note !== null) {
-      const endOfAct = [15, 30, 48, 60][act];
-      this._triggerMarimbaNote(em, now, event.note,
-        Math.min(duration * 1.2, endOfAct - elapsedTime), event.velocity);
-    }
-    em.phraseIndex = (em.phraseIndex + 1) % phrase.length;
-    em.nextBeatTime += duration;
-    // Evita ráfagas de notas si el navegador pierde frames.
-    if (em.nextBeatTime <= elapsedTime) em.nextBeatTime = elapsedTime + duration;
   }
 
   // Síntesis aditiva inspirada en las barras de un vibráfono.
