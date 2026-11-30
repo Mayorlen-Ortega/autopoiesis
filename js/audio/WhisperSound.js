@@ -1,9 +1,11 @@
 // Los tiempos incluyen la respiracion inicial de cada toma.
+import { FISH_CHANGE_TIME } from '../timeline/TimelineManager.js?v=20261130_fish_change';
+
 const WHISPERS = [
   { file: '1.meorganizo.mp3', at: 7.95, pan: -0.32, level: 0.26 },
   { file: '2.meconstruyo.mp3', at: 17.75, pan: 0.30, level: 0.45 },
   { file: '8.merenuevoymesostengo.mp3', at: 27.70, pan: -0.14, level: 0.40 },
-  { file: '5.cambio.mp3', at: 39.90, pan: -0.23, level: 0.38 },
+  { file: '5.cambio.mp3', at: FISH_CHANGE_TIME - 0.27, pan: -0.23, level: 0.38 },
   { file: '9.continuo.mp3', at: 45.73, pan: 0.26, level: 0.22 },
   { file: '7.autopoiesis.mp3', at: 54.15, pan: 0, level: 0.46 }
 ];

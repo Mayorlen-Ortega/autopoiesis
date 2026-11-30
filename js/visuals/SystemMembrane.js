@@ -8,6 +8,8 @@
  * ============================================================================
  */
 
+import { FISH_CHANGE_TIME } from '../timeline/TimelineManager.js?v=20261130_fish_change';
+
 const PRODUCTION_START = 17;
 const COMPONENT_BIRTH = PRODUCTION_START + 1;
 const COMPONENT_CONNECTED = PRODUCTION_START + 3;
@@ -17,6 +19,11 @@ const BEETLE_TURN_START = 51.8;
 const BEETLE_WALK_START = 52.25;
 const BEETLE_EXIT = 58.8;
 const BEETLE_STEP_INTERVAL = 0.25;
+
+function fishColor(cold, warm, change, opacity = 1) {
+  const channels = cold.map((value, index) => Math.round(value + (warm[index] - value) * change));
+  return `rgba(${channels.join(', ')}, ${opacity})`;
+}
 
 export class SystemMembrane {
   constructor() {
@@ -862,23 +869,28 @@ export class SystemMembrane {
     return r1 + (r2 - r1) * frac;
   }
 
-  drawFish(ctx, radius, elapsedTime) {
+  drawFish(ctx, radius, elapsedTime, change) {
     const tailWave = Math.sin(elapsedTime * 4.8) * radius * 0.09;
+    const tailTip = -radius * (1.04 + change * 0.15);
+    const tailSpread = radius * (0.34 + change * 0.12);
+    const tailFork = -radius * (0.91 - change * 0.12);
+    const glow = fishColor([34, 211, 238], [251, 146, 60], change);
+    const network = fishColor([192, 132, 252], [253, 164, 175], change, 0.78);
 
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.2)';
-    ctx.strokeStyle = 'rgba(103, 232, 249, 0.92)';
+    ctx.fillStyle = fishColor([34, 211, 238], [251, 146, 60], change, 0.2);
+    ctx.strokeStyle = fishColor([103, 232, 249], [255, 218, 146], change, 0.92);
     ctx.lineWidth = Math.max(1.5, radius * 0.012);
-    ctx.shadowColor = '#22d3ee';
+    ctx.shadowColor = glow;
     ctx.shadowBlur = radius * 0.08;
 
     ctx.beginPath();
     ctx.moveTo(-radius * 0.63, 0);
-    ctx.quadraticCurveTo(-radius * 0.82, -radius * 0.03, -radius * 1.04, -radius * 0.34 + tailWave);
-    ctx.quadraticCurveTo(-radius * 0.99, -radius * 0.08 + tailWave, -radius * 0.91, tailWave);
-    ctx.quadraticCurveTo(-radius * 0.98, radius * 0.08 + tailWave, -radius * 1.04, radius * 0.34 + tailWave);
+    ctx.quadraticCurveTo(-radius * 0.82, -radius * 0.03, tailTip, -tailSpread + tailWave);
+    ctx.quadraticCurveTo(tailTip + radius * 0.05, -radius * 0.08 + tailWave, tailFork, tailWave);
+    ctx.quadraticCurveTo(tailTip + radius * 0.06, radius * 0.08 + tailWave, tailTip, tailSpread + tailWave);
     ctx.quadraticCurveTo(-radius * 0.81, radius * 0.03, -radius * 0.63, 0);
     ctx.closePath();
     ctx.fill();
@@ -886,11 +898,23 @@ export class SystemMembrane {
 
     ctx.beginPath();
     ctx.moveTo(-radius * 0.08, -radius * 0.4);
-    ctx.quadraticCurveTo(-radius * 0.02, -radius * 0.69, -radius * 0.36, -radius * 0.37);
+    ctx.quadraticCurveTo(-radius * 0.02, -radius * (0.69 + change * 0.35), -radius * 0.36, -radius * 0.37);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(139, 92, 246, 0.24)';
+    ctx.fillStyle = fishColor([139, 92, 246], [244, 114, 82], change, 0.24);
     ctx.fill();
     ctx.stroke();
+
+    if (change > 0) {
+      ctx.save();
+      ctx.globalAlpha *= change;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.38, -radius * 0.34);
+      ctx.quadraticCurveTo(-radius * 0.47, -radius * 0.72, -radius * 0.62, -radius * 0.21);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.beginPath();
     ctx.moveTo(radius * 0.03, radius * 0.2);
@@ -909,7 +933,7 @@ export class SystemMembrane {
     ctx.quadraticCurveTo(-radius * 0.16, radius * 0.49, radius * 0.29, radius * 0.42);
     ctx.quadraticCurveTo(radius * 0.72, radius * 0.34, radius * 0.88, 0);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+    ctx.fillStyle = fishColor([34, 211, 238], [251, 146, 60], change, 0.25);
     ctx.fill();
     ctx.stroke();
 
@@ -934,17 +958,17 @@ export class SystemMembrane {
       ctx.moveTo(start[0] * radius, start[1] * radius);
       ctx.lineTo(end[0] * radius, end[1] * radius);
     }
-    ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)';
+    ctx.strokeStyle = network;
     ctx.lineWidth = Math.max(1.2, radius * 0.009);
-    ctx.shadowColor = '#8b5cf6';
+    ctx.shadowColor = glow;
     ctx.shadowBlur = radius * 0.025;
     ctx.stroke();
 
     for (const [x, y] of networkNodes) {
       ctx.beginPath();
       ctx.arc(x * radius, y * radius, Math.max(2, radius * 0.017), 0, Math.PI * 2);
-      ctx.fillStyle = '#a5f3fc';
-      ctx.shadowColor = '#22d3ee';
+      ctx.fillStyle = fishColor([165, 243, 252], [255, 218, 146], change);
+      ctx.shadowColor = glow;
       ctx.shadowBlur = radius * 0.035;
       ctx.fill();
     }
@@ -953,14 +977,14 @@ export class SystemMembrane {
     ctx.beginPath();
     ctx.moveTo(radius * 0.4, -radius * 0.21);
     ctx.quadraticCurveTo(radius * 0.28, 0, radius * 0.4, radius * 0.21);
-    ctx.strokeStyle = 'rgba(192, 132, 252, 0.95)';
+    ctx.strokeStyle = fishColor([192, 132, 252], [253, 164, 175], change, 0.95);
     ctx.lineWidth = Math.max(1.5, radius * 0.014);
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(radius * 0.61, -radius * 0.13, radius * 0.047, 0, Math.PI * 2);
-    ctx.fillStyle = '#e0fbff';
-    ctx.shadowColor = '#22d3ee';
+    ctx.fillStyle = fishColor([224, 251, 255], [255, 239, 209], change);
+    ctx.shadowColor = glow;
     ctx.shadowBlur = radius * 0.11;
     ctx.fill();
     ctx.beginPath();
@@ -1123,6 +1147,8 @@ export class SystemMembrane {
     ctx.globalAlpha *= morph.visibility;
 
     const isArchetypeMode = morph.from !== 'CELL' || morph.to !== 'CELL';
+    const changeProgress = Math.max(0, Math.min(1, (t - FISH_CHANGE_TIME) / 0.55));
+    const fishChange = changeProgress * changeProgress * (3 - 2 * changeProgress);
     const hasSilhouette = morph.to === 'PLANT' || morph.to === 'BEETLE';
     const silhouette = morph.from === morph.to ? 1 : morph.blend * morph.blend * (3 - 2 * morph.blend);
 
@@ -1177,10 +1203,10 @@ export class SystemMembrane {
         strokeColSecondary = `rgba(34, 211, 238, ${0.40 * this.opacity})`;
         shadowMemb = '#10b981';
       } else if (morph.to === 'FISH') {
-        innerCol = `rgba(56, 189, 248, ${0.06 * this.opacity + this.systemEnergy * 0.04})`;
-        strokeColPrimary = `rgba(56, 189, 248, ${0.80 * this.opacity})`;
-        strokeColSecondary = `rgba(139, 92, 246, ${0.40 * this.opacity})`;
-        shadowMemb = '#38bdf8';
+        innerCol = fishColor([56, 189, 248], [251, 146, 60], fishChange, 0.06 * this.opacity + this.systemEnergy * 0.04);
+        strokeColPrimary = fishColor([56, 189, 248], [251, 146, 60], fishChange, 0.80 * this.opacity);
+        strokeColSecondary = fishColor([139, 92, 246], [253, 164, 175], fishChange, 0.40 * this.opacity);
+        shadowMemb = fishColor([56, 189, 248], [251, 146, 60], fishChange);
       } else if (morph.to === 'BEETLE') {
         innerCol = `rgba(217, 70, 239, ${0.06 * this.opacity + this.systemEnergy * 0.04})`;
         strokeColPrimary = `rgba(217, 70, 239, ${0.80 * this.opacity})`;
@@ -1221,7 +1247,7 @@ export class SystemMembrane {
     }
 
     if (morph.to === 'FISH') {
-      this.drawFish(ctx, currentBaseRadius, t);
+      this.drawFish(ctx, currentBaseRadius, t, fishChange);
     }
 
     if (hasSilhouette && silhouette > 0) {

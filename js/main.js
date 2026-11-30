@@ -8,12 +8,12 @@
 
 import { AudioEngine } from './audio/AudioEngine.js?v=20261130_coda_59';
 import { SystemSound } from './audio/SystemSound.js?v=20261129_marimba_mix';
-import { EnvironmentSound } from './audio/EnvironmentSound.js?v=20261130_coda_59';
-import { WhisperSound } from './audio/WhisperSound.js?v=20261130_continuo';
+import { EnvironmentSound } from './audio/EnvironmentSound.js?v=20261130_coda_octava';
+import { WhisperSound } from './audio/WhisperSound.js?v=20261130_fish_change';
 import { CanvasRenderer } from './visuals/CanvasRenderer.js?v=20261123_spatial';
-import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261129_soft_ambience';
+import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261130_fish_change';
 import { PerturbationField } from './visuals/PerturbationField.js?v=20261129_foley';
-import { TimelineManager } from './timeline/TimelineManager.js?v=20261130_tipografia';
+import { TimelineManager } from './timeline/TimelineManager.js?v=20261130_fish_change';
 
 class AutopoiesisApp {
   constructor() {

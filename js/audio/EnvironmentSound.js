@@ -483,7 +483,7 @@ export class EnvironmentSound {
           { notes: ['G2', 'D3', 'C2'], lengths: [0.5, 0.5, 1] }
         ]
       },
-      { notes: ['C4', 'G4', 'Eb5', 'C4', 'C5'], intensity: 1.18, finalBeats: 1 }
+      { notes: ['C4', 'G4', 'Eb5', 'C4', 'C6'], intensity: 1.18, finalBeats: 1 }
     ];
     const beatSeconds = 60 / emitter.bpm;
     const start = 15;

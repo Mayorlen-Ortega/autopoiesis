@@ -7,6 +7,9 @@
  * ============================================================================
  */
 
+// Instante en que se oye la palabra, tras el silencio inicial de su toma.
+export const FISH_CHANGE_TIME = 40.17;
+
 export class TimelineManager {
   constructor(audioEngine) {
     this.seenCues = new Set();
@@ -80,7 +83,7 @@ export class TimelineManager {
         name: 'Acto IV: Reino Artrópodo (Escarabajo)',
         startTime: 46.5,
         endTime: 53.5,
-        text: 'La vida continúa mientras la red siga produciendo las partes que la sostienen.',
+        text: 'La vida continúa mientras la red produzca los componentes que, a su vez, la regeneran.',
         emphasis: 'continúa',
         textIn: 47.5,
         textOut: 52.8,
