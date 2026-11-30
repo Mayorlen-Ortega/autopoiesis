@@ -199,10 +199,8 @@ export class AudioEngine {
     const currentGain = this.masterGain.gain.value;
     this.masterGain.gain.cancelScheduledValues(startFadeTime);
     this.masterGain.gain.setValueAtTime(Math.max(0.001, currentGain), startFadeTime);
-    // Rampa exponencial suave hacia silencio absoluto en el segundo 60.0
-    this.masterGain.gain.exponentialRampToValueAtTime(0.00001, targetEndTime);
-    // Corte a cero al momento del objetivo para garantizar silencio total
-    this.masterGain.gain.setValueAtTime(0, targetEndTime);
+    // El fundido conserva nivel para la nota de cierre y llega a silencio a los 60 s.
+    this.masterGain.gain.linearRampToValueAtTime(0, targetEndTime);
   }
 
   /**

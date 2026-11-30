@@ -85,7 +85,13 @@ export class EnvironmentSound {
       noteGain: 0.12
     });
     this.emitters.push(marimba);
-    this._scheduleMarimba(marimba);
+    // La voz grave queda cerca del centro para conservar el ataque de cada golpe.
+    const bassPanner = this.ctx.createStereoPanner();
+    bassPanner.pan.value = -0.18;
+    bassPanner.connect(this.engine.environmentBus);
+    const bassVoice = { gain: bassPanner, noteGain: 0.074 };
+
+    this._scheduleMarimba(marimba, bassVoice);
 
     this.isStarted = true;
   }
@@ -452,7 +458,7 @@ export class EnvironmentSound {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  _scheduleMarimba(emitter) {
+  _scheduleMarimba(emitter, bassVoice) {
     const rhythm = [
       { beat: 0, length: 1.5, velocity: 0.65 },
       { beat: 1.5, length: 0.5, velocity: 0.45 },
@@ -466,8 +472,18 @@ export class EnvironmentSound {
       { notes: motif, intensity: 1 },
       { notes: ['C4', 'G4', 'F5', 'Eb5', 'G4'], intensity: 1.75 },
       { notes: ['C4', 'G4', 'Eb5', 'D5', 'G4'], intensity: 1.72 },
-      { notes: ['C4', 'G4', 'Eb5', 'D5', 'C5'], intensity: 1.75 },
-      { notes: ['C4', 'G4', 'Eb5', 'C4', 'C5'], intensity: 1.18 }
+      {
+        notes: ['C4', 'G4', 'Eb5', 'D5', 'C5'],
+        intensity: 1.75,
+        bass: [
+          { notes: ['C3', 'G2', 'C3', 'G2'] },
+          { notes: ['G2', 'D3', 'G2', 'D3'] },
+          { notes: ['C3', 'G2', 'Eb3', 'G2'] },
+          { notes: ['G2', 'D3', 'G2', 'D3'] },
+          { notes: ['G2', 'D3', 'C2'], lengths: [0.5, 0.5, 1] }
+        ]
+      },
+      { notes: ['C4', 'G4', 'Eb5', 'C4', 'C5'], intensity: 1.18, finalBeats: 1 }
     ];
     const beatSeconds = 60 / emitter.bpm;
     const start = 15;
@@ -475,13 +491,53 @@ export class EnvironmentSound {
 
     // Programar en el reloj de audio evita cortes al cambiar de acto o perder fotogramas.
     for (const [index, phrase] of phrases.entries()) {
-      for (const [noteIndex, event] of rhythm.entries()) {
+      for (const [noteIndex, pitch] of phrase.notes.entries()) {
+        const event = rhythm[noteIndex];
         const elapsed = start + (index * phraseBeats + event.beat) * beatSeconds;
-        const duration = Math.min(event.length * beatSeconds * 1.2, 60 - elapsed);
-        this._triggerMarimbaNote(emitter, this.engine.startTime + elapsed,
-          phrase.notes[noteIndex], duration, event.velocity * phrase.intensity);
+        const isCoda = phrase.finalBeats !== undefined && noteIndex === phrase.notes.length - 1;
+        const beats = isCoda ? phrase.finalBeats : event.length * 1.2;
+        const duration = Math.min(beats * beatSeconds, 60 - elapsed);
+        const noteTime = this.engine.startTime + elapsed;
+        const voice = isCoda ? this._createMarimbaCodaVoice(emitter) : emitter;
+        this._triggerMarimbaNote(voice, noteTime, pitch, duration, event.velocity * phrase.intensity);
+
+        const bass = phrase.bass?.[noteIndex];
+        if (bass) {
+          let bassTime = noteTime;
+          for (const [bassIndex, pitch] of bass.notes.entries()) {
+            const beats = bass.lengths?.[bassIndex] ?? event.length / bass.notes.length;
+            const level = pitch === 'C2' ? 0.66 : bassIndex === 0 ? 0.53 : 0.40;
+            this._triggerMarimbaNote(bassVoice, bassTime, pitch, beats * beatSeconds, level);
+            bassTime += beats * beatSeconds;
+          }
+        }
       }
     }
+  }
+
+  _createMarimbaCodaVoice(emitter) {
+    const input = this.ctx.createGain();
+    const reverb = this.ctx.createConvolver();
+    const wet = this.ctx.createGain();
+    const rate = this.ctx.sampleRate;
+    const impulse = this.ctx.createBuffer(2, Math.floor(rate * 1.65), rate);
+    const preDelay = Math.round(rate * 0.032);
+
+    for (let channel = 0; channel < impulse.numberOfChannels; channel++) {
+      const samples = impulse.getChannelData(channel);
+      for (let i = preDelay; i < samples.length; i++) {
+        const progress = (i - preDelay) / (samples.length - preDelay);
+        samples[i] = (Math.random() * 2 - 1) * (1 - progress) ** 2.4;
+      }
+    }
+
+    reverb.buffer = impulse;
+    wet.gain.value = 0.58;
+    input.connect(emitter.gain);
+    input.connect(reverb);
+    reverb.connect(wet);
+    wet.connect(emitter.gain);
+    return { gain: input, noteGain: emitter.noteGain, ringing: true };
   }
 
   // Síntesis aditiva inspirada en las barras de un vibráfono.
@@ -502,8 +558,11 @@ export class EnvironmentSound {
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(frequency * partial.ratio, time);
       gain.gain.setValueAtTime(0.000001, time);
-      gain.gain.linearRampToValueAtTime(
-        Math.max(0.000001, emitter.noteGain * velocity * partial.level), time + attack);
+      const peak = Math.max(0.000001, emitter.noteGain * velocity * partial.level);
+      gain.gain.linearRampToValueAtTime(peak, time + attack);
+      if (emitter.ringing && partial.ratio === 1) {
+        gain.gain.exponentialRampToValueAtTime(peak * 0.22, time + decay * 0.55);
+      }
       gain.gain.exponentialRampToValueAtTime(0.000001, time + decay);
       oscillator.connect(gain);
       gain.connect(emitter.gain);
