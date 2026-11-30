@@ -166,43 +166,64 @@ html, body {
 }
 
 .narrative-text {
-  font-family: var(--font-poiret);
-  font-size: 26px;
+  --caption-accent: #d8beff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(19px, 2.55vw, 30px);
   font-weight: 400;
-  font-style: normal;
-  line-height: 1.25;
+  line-height: 1.35;
   text-align: center;
-  max-width: 760px;
+  text-wrap: balance;
+  max-width: min(100%, 44ch);
   color: rgba(255, 255, 255, 0.98);
-  letter-spacing: 0;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 0 24px rgba(5, 3, 10, 0.8);
+  text-shadow: 0 2px 10px #05030a, 0 0 22px #05030a;
   opacity: 0;
 }
+
+.narrative-text[data-cue="ACT_II_PLANT"] { --caption-accent: #a7f3d0; }
+.narrative-text[data-cue="ACT_III_FISH"],
+.narrative-text[data-cue="ACT_IV_CREDIT"] { --caption-accent: #a5f3fc; }
+.narrative-text[data-cue="ACT_IV_BEETLE"] { --caption-accent: #f5bdeb; }
+
 .narrative-text.visible {
   opacity: 1;
 }
 
-@keyframes etherealPulse {
-  0% {
-    text-shadow: 0 0 20px rgba(139, 92, 246, 0.4), 0 0 40px rgba(34, 211, 238, 0.2);
-    letter-spacing: 0.08em;
-  }
-  100% {
-    text-shadow: 0 0 35px rgba(217, 70, 239, 0.6), 0 0 70px rgba(34, 211, 238, 0.4);
-    letter-spacing: 0.11em;
-  }
+.narrative-text::before,
+#modal-end .modal-title-sub::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 0 auto 12px;
+  background: var(--caption-accent, #a5f3fc);
+  box-shadow: 0 0 9px var(--caption-accent, #a5f3fc);
+  transform-origin: center;
+}
+
+.narrative-text.visible::before {
+  animation: caption-trace 440ms ease-out both;
+}
+
+@keyframes caption-trace {
+  from { transform: scaleX(0.06); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .narrative-text.visible::before { animation: none; }
+}
+
+.narrative-text em {
+  color: var(--caption-accent);
 }
 
 .narrative-text.author-credit {
-  font-family: var(--font-poiret);
-  font-style: normal;
   font-size: clamp(16px, 2.2vw, 24px);
-  font-weight: 400;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--color-cyan);
-  text-shadow: 0 0 24px rgba(34, 211, 238, 0.8), 0 0 48px rgba(139, 92, 246, 0.5);
-  animation: none;
+  letter-spacing: 0.06em;
+}
+
+.narrative-text.author-credit em {
+  font-style: normal;
 }
 
 /* Barra inferior */
@@ -323,6 +344,21 @@ html, body {
   font-size: 26px;
   letter-spacing: 0.08em;
   margin-bottom: 12px;
+}
+
+#modal-end .modal-title-sub {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: 0.10em;
+  color: #f7f4ff;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 0 0 18px rgba(165, 243, 252, 0.22);
+}
+
+#modal-end .modal-quote {
+  font-family: Georgia, 'Times New Roman', serif;
+  text-wrap: balance;
 }
 
 .modal-author {

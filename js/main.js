@@ -13,7 +13,7 @@ import { WhisperSound } from './audio/WhisperSound.js?v=20261130_continuo';
 import { CanvasRenderer } from './visuals/CanvasRenderer.js?v=20261123_spatial';
 import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261129_soft_ambience';
 import { PerturbationField } from './visuals/PerturbationField.js?v=20261129_foley';
-import { TimelineManager } from './timeline/TimelineManager.js?v=20261129_beetle_text';
+import { TimelineManager } from './timeline/TimelineManager.js?v=20261130_tipografia';
 
 class AutopoiesisApp {
   constructor() {
