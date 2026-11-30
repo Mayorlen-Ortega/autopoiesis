@@ -9,7 +9,7 @@
 import { AudioEngine } from './audio/AudioEngine.js?v=20261130_coda_59';
 import { SystemSound } from './audio/SystemSound.js?v=20261129_marimba_mix';
 import { EnvironmentSound } from './audio/EnvironmentSound.js?v=20261130_coda_59';
-import { WhisperSound } from './audio/WhisperSound.js?v=20261130_whispers_soft';
+import { WhisperSound } from './audio/WhisperSound.js?v=20261130_continuo';
 import { CanvasRenderer } from './visuals/CanvasRenderer.js?v=20261123_spatial';
 import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261129_soft_ambience';
 import { PerturbationField } from './visuals/PerturbationField.js?v=20261129_foley';

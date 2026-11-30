@@ -4,7 +4,7 @@ const WHISPERS = [
   { file: '2.meconstruyo.mp3', at: 17.75, pan: 0.30, level: 0.45 },
   { file: '8.merenuevoymesostengo.mp3', at: 27.70, pan: -0.14, level: 0.40 },
   { file: '5.cambio.mp3', at: 39.90, pan: -0.23, level: 0.38 },
-  { file: '6.sigo.mp3', at: 45.78, pan: 0.26, level: 0.41 },
+  { file: '9.continuo.mp3', at: 45.73, pan: 0.26, level: 0.22 },
   { file: '7.autopoiesis.mp3', at: 54.15, pan: 0, level: 0.46 }
 ];
 
