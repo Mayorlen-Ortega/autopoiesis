@@ -7,8 +7,10 @@
  * ============================================================================
  */
 
-// Instante en que se oye la palabra, tras el silencio inicial de su toma.
-export const FISH_CHANGE_TIME = 40.17;
+// La perturbación y el susurro de cambio coinciden al entrar en contacto.
+export const FISH_CONTACT_TIME = 41;
+export const BEETLE_EXIT_TIME = 58.8;
+const CREDIT_RISE_TIME = 56;
 
 export class TimelineManager {
   constructor(audioEngine) {
@@ -35,7 +37,7 @@ export class TimelineManager {
         name: 'Acto I: Caos y Autogénesis',
         startTime: 0.0,
         endTime: 15.0,
-        text: '“Todo ser vivo es una red que se fabrica a sí misma.”',
+        text: '“Todo ser vivo es una red\nque se fabrica a sí misma.”',
         emphasis: 'fabrica',
         textIn: 2.5,
         textOut: 12.5,
@@ -47,7 +49,7 @@ export class TimelineManager {
         name: 'Acto I: Caos y Autogénesis',
         startTime: 15.0,
         endTime: 25.0,
-        text: '\u201cLa frontera se traza desde dentro.\u201d',
+        text: '\u201cLa frontera se traza\ndesde dentro.\u201d',
         emphasis: 'frontera',
         textIn: 16.0,
         textOut: 23.0,
@@ -59,7 +61,7 @@ export class TimelineManager {
         name: 'Acto II: Reino Vegetal (Planta)',
         startTime: 25.0,
         endTime: 36.0,
-        text: '\u201cEn cada forma de vida, una red produce y conserva la organización que la hace posible.\u201d',
+        text: '\u201cLa red produce las partes\nque la sostienen.\u201d',
         emphasis: 'produce',
         textIn: 26.5,
         textOut: 34.5,
@@ -71,7 +73,7 @@ export class TimelineManager {
         name: 'Acto III: Reino Animal (Pez)',
         startTime: 36.0,
         endTime: 46.5,
-        text: 'El entorno perturba; la red se reorganiza sin perder su identidad.',
+        text: 'El entorno perturba;\nla red se reorganiza sin perder su identidad.',
         emphasis: 'reorganiza',
         textIn: 37.5,
         textOut: 45.0,
@@ -83,7 +85,7 @@ export class TimelineManager {
         name: 'Acto IV: Reino Artrópodo (Escarabajo)',
         startTime: 46.5,
         endTime: 53.5,
-        text: 'La vida continúa mientras la red produzca los componentes que, a su vez, la regeneran.',
+        text: 'La vida continúa\nmientras la red se regenera.',
         emphasis: 'continúa',
         textIn: 47.5,
         textOut: 52.8,
@@ -95,10 +97,10 @@ export class TimelineManager {
         name: 'AUTOPOIESIS (1972)',
         startTime: 53.5,
         endTime: 60.0,
-        text: 'AUTOPOIESIS — Humberto Maturana & Francisco Varela (1972)',
+        text: 'AUTOPOIESIS — Humberto Maturana & Francisco Varela (1972)\nObra audiovisual de Mayorlen Ortega',
         emphasis: 'AUTOPOIESIS',
         textIn: 53.8,
-        textOut: 56.5,
+        textOut: 60.0,
         isAuthor: true,
         duckAudio: false
       }
@@ -151,6 +153,9 @@ export class TimelineManager {
               this.engine.duckForVoice(10.0, 0.35);
             }
           }
+          if (cue.id === 'ACT_IV_CREDIT' && t >= CREDIT_RISE_TIME) {
+            this.narrativeTextEl?.classList.add('credit-centered');
+          }
         } else {
           // Salir del rango del texto: ocultar y limpiar estado.
           if (this.activeCue === cue.id) {
@@ -188,19 +193,22 @@ export class TimelineManager {
     element.classList.toggle('author-credit', cue.isAuthor);
     element.dataset.cue = cue.id;
 
+    const copy = document.createElement('span');
+    copy.className = 'narrative-copy';
     const start = cue.emphasis ? cue.text.indexOf(cue.emphasis) : -1;
     if (start < 0) {
-      element.textContent = cue.text;
+      copy.textContent = cue.text;
     } else {
       const emphasis = document.createElement('em');
       emphasis.textContent = cue.emphasis;
-      element.replaceChildren(
+      copy.append(
         cue.text.slice(0, start),
         emphasis,
         cue.text.slice(start + cue.emphasis.length)
       );
     }
 
+    element.replaceChildren(copy);
     void element.offsetWidth;
     element.classList.add('visible');
   }
@@ -208,7 +216,7 @@ export class TimelineManager {
 
   _hideText() {
     if (!this.narrativeTextEl) return;
-    this.narrativeTextEl.classList.remove('visible');
+    this.narrativeTextEl.classList.remove('visible', 'credit-centered');
     this.narrativeTextEl.textContent = '';
   }
 

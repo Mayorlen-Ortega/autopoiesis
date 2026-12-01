@@ -9,11 +9,12 @@
 import { AudioEngine } from './audio/AudioEngine.js?v=20261130_coda_59';
 import { SystemSound } from './audio/SystemSound.js?v=20261129_marimba_mix';
 import { EnvironmentSound } from './audio/EnvironmentSound.js?v=20261130_coda_octava';
-import { WhisperSound } from './audio/WhisperSound.js?v=20261130_fish_change';
+import { WhisperSound } from './audio/WhisperSound.js?v=20261130_fish_impact';
 import { CanvasRenderer } from './visuals/CanvasRenderer.js?v=20261123_spatial';
-import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261130_fish_change';
-import { PerturbationField } from './visuals/PerturbationField.js?v=20261129_foley';
-import { TimelineManager } from './timeline/TimelineManager.js?v=20261130_fish_change';
+import { SystemMembrane } from './visuals/SystemMembrane.js?v=20261130_credit_center';
+import { drawCoverArt } from './visuals/CoverArt.js?v=20261130_cover_beetle';
+import { PerturbationField } from './visuals/PerturbationField.js?v=20261130_fish_impact';
+import { TimelineManager } from './timeline/TimelineManager.js?v=20261130_credit_56';
 
 class AutopoiesisApp {
   constructor() {
@@ -48,6 +49,7 @@ class AutopoiesisApp {
 
     this._bindEvents();
     this._handleResize();
+    drawCoverArt(document.getElementById('cover-art'), new SystemMembrane());
   }
 
   _bindEvents() {

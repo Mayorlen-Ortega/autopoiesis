@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AUTOPOIESIS — Obra Audiovisual Generativa (60s)</title>
+  <title>Existir es crearse</title>
   <!-- Tipografía Poiret One para narrativa etérea + Inter/JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poiret+One&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261130_tipografia">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,700;1,700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=20261130_cormorant">
 </head>
 
 <body>
@@ -20,21 +20,14 @@
   <div id="ui-overlay" class="ui-layer">
     <!-- Barra superior -->
     <header class="hud-header">
-      <div class="hud-brand">
-        <span class="hud-dot"></span>
-        <span class="hud-title">AUTOPOIESIS</span>
-        <span id="act-badge" class="hud-act-badge">Acto I</span>
-      </div>
-      <div class="hud-controls">
-        <button id="btn-toggle-ui" class="hud-btn hud-btn-ghost"
-          title="Alternar visibilidad de interfaz para captura limpia (Atajo: H)">
-          <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-          <span class="btn-text">Ocultar UI (H)</span>
-        </button>
-      </div>
+      <button id="btn-toggle-ui" class="hud-btn hud-btn-ghost"
+        title="Alternar visibilidad de interfaz para captura limpia (Atajo: H)">
+        <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span class="btn-text">Ocultar UI (H)</span>
+      </button>
     </header>
 
     <!-- Subtítulos poético-filosóficos de los actos -->
@@ -57,44 +50,31 @@
   </div>
 
   <!-- Pantalla de Inicio / Desbloqueo de AudioContext -->
-  <div id="modal-start" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-tag">OBRA GENERATIVA DETERMINISTA (60.0s)</div>
-      <h1 class="modal-title">AUTOPOIESIS</h1>
-      <p class="modal-author">Humberto Maturana & Francisco Varela (1972)</p>
-
-      <div class="modal-description">
-        <p>Una exploración audiovisual.
-        </p>
-        <div class="headphone-notice">
-          <svg class="headphone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
-            <path
-              d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z">
-            </path>
+  <section id="modal-start" class="modal-backdrop" aria-labelledby="cover-title">
+    <div class="cover-layout">
+      <div class="cover-content">
+        <h1 id="cover-title" class="modal-title cover-title"><span>Existir</span> <span>es crearse</span></h1>
+        <p class="cover-credit">Autopoiesis / Humberto Maturana y Francisco Varela</p>
+        <p class="headphone-notice">
+          <svg class="headphone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            aria-hidden="true">
+            <path d="M3 14v-2a9 9 0 0 1 18 0v2"></path>
+            <rect x="3" y="13" width="4" height="6" rx="1"></rect>
+            <rect x="17" y="13" width="4" height="6" rx="1"></rect>
           </svg>
-          <span><strong>Se recomienda usar audífonos</span>
-        </div>
+          <span>Se recomienda usar audífonos</span>
+        </p>
+        <button id="btn-start" class="cover-start" type="button">Iniciar</button>
       </div>
-
-      <button id="btn-start" class="btn-primary">
-        <span class="btn-glow"></span>
-        <span class="btn-label">Iniciar Experiencia</span>
-      </button>
-
-      <div class="modal-meta">
-        <span>•</span>
-        <span>Presiona [H] para Modo Grabación</span>
-         <span>•</span>
-      </div>
+      <canvas id="cover-art" class="cover-art" aria-hidden="true"></canvas>
     </div>
-  </div>
+  </section>
 
   <!-- Modal de Finalización -->
   <div id="modal-end" class="modal-backdrop modal-hidden">
     <div class="modal-card modal-card-minimal">
       <div class="modal-tag">FIN DE LA EXPERIENCIA</div>
-      <h2 class="modal-title modal-title-sub">EXISTIR ES CREARSE</h2>
+      <h2 class="modal-title modal-title-sub">AUTOPOIESIS</h2>
       <p class="modal-quote">La vida continúa mientras la red siga produciendo las partes que la sostienen.</p>
       <button id="btn-restart" class="btn-primary btn-secondary">
         <span>Reiniciar Experiencia</span>
@@ -103,7 +83,7 @@
   </div>
 
   <!-- Entry Point Modular -->
-  <script type="module" src="js/main.js?v=20261130_coda_octava"></script>
+  <script type="module" src="js/main.js?v=20261130_credit_56"></script>
 </body>
 
 </html>

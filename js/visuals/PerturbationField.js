@@ -8,9 +8,10 @@
  * ============================================================================
  */
 
-const FISH_APPROACH_START = 39.4;
-const FISH_CONTACT_TIME = 41.65;
-const FISH_RETREAT_END = 42.75;
+import { FISH_CONTACT_TIME } from '../timeline/TimelineManager.js?v=20261130_fish_impact';
+
+const FISH_APPROACH_START = FISH_CONTACT_TIME - 2.25;
+const FISH_RETREAT_END = FISH_CONTACT_TIME + 1.10;
 const FISH_CONTACT_ANGLE = -Math.PI * 3 / 16;
 
 export class PerturbationField {
