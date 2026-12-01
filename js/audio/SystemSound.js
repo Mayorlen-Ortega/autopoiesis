@@ -36,7 +36,7 @@ export class SystemSound {
 
     this.melodyGain = null;
     this.melodyNotes = [
-      { startTime: 17.2, freq: 196.00, duration: 9.5, gain: 0.10 },
+      { startTime: 17.2, freq: 196.00, duration: 9.5, gain: 0.032 },
       { startTime: 29.8, freq: 220.00, duration: 9.5, gain: 0.060 },
       { startTime: 42.0, freq: 440.00, duration: 5.0, gain: 0.020 },
       { startTime: 51.5, freq: 174.61, duration: 8.5, gain: 0.034 }
@@ -306,13 +306,14 @@ export class SystemSound {
     const osc2Gain = this.ctx.createGain();
     osc2.type = 'sine';
     osc2.frequency.setValueAtTime(note.freq * 2, now);
-    osc2Gain.gain.setValueAtTime(0.04, now);
+    const isFirstLongTone = note.freq === 196.00;
+    osc2Gain.gain.setValueAtTime(isFirstLongTone ? 0.012 : 0.04, now);
     osc2.connect(osc2Gain);
 
     const vibrato = this.ctx.createOscillator();
     const vibratoGain = this.ctx.createGain();
     vibrato.frequency.setValueAtTime(0.22, now);
-    vibratoGain.gain.setValueAtTime(0.55, now);
+    vibratoGain.gain.setValueAtTime(isFirstLongTone ? 0.18 : 0.55, now);
     vibrato.connect(vibratoGain);
     vibratoGain.connect(osc1.frequency);
 

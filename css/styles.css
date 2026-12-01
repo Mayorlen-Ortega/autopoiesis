@@ -129,7 +129,7 @@ html, body {
   text-align: left;
   text-wrap: balance;
   max-width: min(28ch, 38vw);
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 1px 12px rgba(5, 3, 10, 0.95), 0 0 18px rgba(5, 3, 10, 0.72);
   letter-spacing: 0.025em;
   opacity: 0;
@@ -137,38 +137,46 @@ html, body {
 }
 
 .narrative-text[data-cue="ACT_I"] {
-  left: 50%;
-  top: 50%;
+  left: 9%;
+  top: 32%;
   bottom: auto;
   right: auto;
-  transform: translate(-50%, -50%);
+  transform: none;
   text-align: left;
 }
 
 .narrative-text[data-cue="ACT_I_FRONTIER"] {
   right: 8%;
   top: 30%;
+  left: auto;
+  bottom: auto;
+  transform: none;
   text-align: right;
 }
 
 .narrative-text[data-cue="ACT_II_PLANT"] {
-  left: 50%;
-  top: 50%;
-  bottom: auto;
+  left: 11%;
+  bottom: 18%;
+  top: auto;
   right: auto;
-  transform: translate(-50%, -50%);
+  transform: none;
   text-align: left;
 }
 
 .narrative-text[data-cue="ACT_III_FISH"] {
   right: 9%;
   bottom: 24%;
+  left: auto;
+  top: auto;
+  transform: none;
   text-align: right;
 }
 
 .narrative-text[data-cue="ACT_IV_BEETLE"] {
   left: 11%;
   bottom: 16%;
+  top: auto;
+  right: auto;
   transform: none;
   text-align: left;
 }
@@ -186,25 +194,27 @@ html, body {
 }
 
 .narrative-text.visible {
-  opacity: 0.62;
-  animation: narrative-lifecycle 8s ease both;
+  opacity: 0.92;
+  z-index: 12;
+}
+
+.narrative-text[data-cue="ACT_I"],
+.narrative-text[data-cue="ACT_I_FRONTIER"],
+.narrative-text[data-cue="ACT_II_PLANT"],
+.narrative-text[data-cue="ACT_III_FISH"],
+.narrative-text[data-cue="ACT_IV_BEETLE"] {
+  max-width: min(28ch, 38vw);
 }
 
 .narrative-text[data-cue="ACT_I"].visible,
-.narrative-text[data-cue="ACT_I_FRONTIER"].visible,
 .narrative-text[data-cue="ACT_II_PLANT"].visible,
-.narrative-text[data-cue="ACT_III_FISH"].visible,
 .narrative-text[data-cue="ACT_IV_BEETLE"].visible {
-  animation-name: narrative-converge;
+  animation: narrative-local-fade 8s ease both;
 }
 
 .narrative-text[data-cue="ACT_I_FRONTIER"].visible,
 .narrative-text[data-cue="ACT_III_FISH"].visible {
-  animation-name: narrative-converge-right;
-}
-
-.narrative-text[data-cue="ACT_IV_BEETLE"].visible {
-  animation-name: narrative-converge-beetle;
+  animation: narrative-local-fade 8s ease both;
 }
 
 .narrative-text[data-cue="ACT_IV_CREDIT"].visible,
@@ -226,25 +236,11 @@ html, body {
   100% { opacity: 0; filter: blur(3px); }
 }
 
-@keyframes narrative-converge {
-  0% { opacity: 0; transform: translate(-48px, 10px); filter: blur(2px); }
-  18% { opacity: 0.62; transform: translate(-18px, 2px); filter: blur(0); }
-  74% { opacity: 0.62; transform: translate(0, 0); filter: blur(0); }
-  100% { opacity: 0; transform: translate(14px, -4px); filter: blur(3px); }
-}
-
-@keyframes narrative-converge-right {
-  0% { opacity: 0; transform: translate(48px, 10px); filter: blur(2px); }
-  18% { opacity: 0.62; transform: translate(18px, 2px); filter: blur(0); }
-  74% { opacity: 0.62; transform: translate(0, 0); filter: blur(0); }
-  100% { opacity: 0; transform: translate(-14px, -4px); filter: blur(3px); }
-}
-
-@keyframes narrative-converge-beetle {
-  0% { opacity: 0; transform: translate(-54px, 12px); filter: blur(2px); }
-  18% { opacity: 0.62; transform: translate(-20px, 4px); filter: blur(0); }
-  74% { opacity: 0.62; transform: translate(12vw, 0); filter: blur(0); }
-  100% { opacity: 0; transform: translate(14vw, -4px); filter: blur(3px); }
+@keyframes narrative-local-fade {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0); filter: blur(3px); }
+  18% { opacity: 0.92; transform: translate3d(0, 0, 0); filter: blur(0); }
+  76% { opacity: 0.92; transform: translate3d(4px, -3px, 0); filter: blur(0); }
+  100% { opacity: 0; transform: translate3d(8px, -8px, 0); filter: blur(4px); }
 }
 
 .narrative-copy {
@@ -275,7 +271,7 @@ html, body {
 }
 
 .narrative-text.author-credit {
-  font-size: calc(clamp(15px, 2vw, 22px) - 2px);
+  font-size: clamp(19px, 2.4vw, 26px);
   letter-spacing: 0.06em;
 }
 
@@ -464,6 +460,7 @@ html, body {
 }
 
 .cover-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
   max-width: 100%;
   margin: 0;
   font-size: clamp(2rem, 5.5vw, 4.65rem);
@@ -714,4 +711,18 @@ html, body {
   .modal-card {
     padding: 32px 20px;
   }
+}
+
+@keyframes narrative-enter-left {
+  0% { opacity: 0; transform: translate(calc(-50% - 34vw), -50%); filter: blur(3px); }
+  18% { opacity: 0.92; transform: translate(calc(-50% - 24vw), -50%); filter: blur(0.4px); }
+  74% { opacity: 0.92; transform: translate(-50%, -50%); filter: blur(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.985); filter: blur(4px); }
+}
+
+@keyframes narrative-enter-right {
+  0% { opacity: 0; transform: translate(calc(-50% + 34vw), -50%); filter: blur(3px); }
+  18% { opacity: 0.92; transform: translate(calc(-50% + 24vw), -50%); filter: blur(0.4px); }
+  74% { opacity: 0.92; transform: translate(-50%, -50%); filter: blur(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.985); filter: blur(4px); }
 }

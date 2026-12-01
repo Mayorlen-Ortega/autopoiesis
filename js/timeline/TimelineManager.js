@@ -99,7 +99,7 @@ export class TimelineManager {
         endTime: 60.0,
         text: 'AUTOPOIESIS — Humberto Maturana & Francisco Varela (1972)\nObra audiovisual de Mayorlen Ortega',
         emphasis: 'AUTOPOIESIS',
-        textIn: 54.8,
+        textIn: 56.0,
         textOut: 60.0,
         isAuthor: true,
         duckAudio: false
