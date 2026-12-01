@@ -40,8 +40,32 @@ export class WhisperSound {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
-    const stereo = ctx.createStereoPanner();
-    stereo.pan.value = pan;
+
+    // Caracter etéreo suave: filtro vocal discreto, HRTF binaural y reverb breve.
+    const highPass = ctx.createBiquadFilter();
+    highPass.type = 'highpass';
+    highPass.frequency.value = 85;
+    highPass.Q.value = 0.55;
+
+    const presence = ctx.createBiquadFilter();
+    presence.type = 'peaking';
+    presence.frequency.value = 3200;
+    presence.Q.value = 0.75;
+    presence.gain.value = 1.2;
+
+    const lowPass = ctx.createBiquadFilter();
+    lowPass.type = 'lowpass';
+    lowPass.frequency.value = 9200;
+    lowPass.Q.value = 0.35;
+
+    const spatial = this.engine.createHRTFPanner(pan * 1.8, 0.08, -1.15);
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = this._createWhisperImpulse(1.65);
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    dry.gain.value = 0.82;
+    wet.gain.value = 0.22;
 
     const end = time + buffer.duration;
     const mixLevel = level * WHISPER_MIX_LEVEL;
@@ -50,13 +74,43 @@ export class WhisperSound {
     gain.gain.setValueAtTime(mixLevel, end - 0.08);
     gain.gain.linearRampToValueAtTime(0, end);
     source.connect(gain);
-    gain.connect(stereo);
-    stereo.connect(masterGain);
+    gain.connect(highPass);
+    highPass.connect(presence);
+    presence.connect(lowPass);
+    lowPass.connect(spatial);
+    spatial.connect(dry);
+    spatial.connect(convolver);
+    convolver.connect(wet);
+    dry.connect(masterGain);
+    wet.connect(masterGain);
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
-      stereo.disconnect();
+      highPass.disconnect();
+      presence.disconnect();
+      lowPass.disconnect();
+      spatial.disconnect();
+      convolver.disconnect();
+      dry.disconnect();
+      wet.disconnect();
     };
     source.start(time);
+  }
+
+  _createWhisperImpulse(durationSeconds) {
+    const { ctx } = this.engine;
+    const length = Math.floor(ctx.sampleRate * durationSeconds);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = impulse.getChannelData(channel);
+      for (let i = 0; i < length; i++) {
+        const decay = Math.pow(1 - i / length, 2.45);
+        const earlyReflection = i > ctx.sampleRate * 0.018 && i < ctx.sampleRate * 0.065 ? 0.12 : 0;
+        samples[i] = (Math.random() * 2 - 1) * decay * 0.16 + earlyReflection * (Math.random() * 2 - 1);
+      }
+    }
+
+    return impulse;
   }
 }

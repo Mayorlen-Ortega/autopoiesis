@@ -28,7 +28,15 @@ function fishChangeAt(time) {
 }
 
 function fishColor(cold, warm, change, opacity = 1) {
-  const channels = cold.map((value, index) => Math.round(value + (warm[index] - value) * change));
+  const mutedWarmPalette = {
+    '251,146,60': [239, 105, 68],
+    '253,164,175': [232, 112, 116],
+    '255,218,146': [255, 180, 120],
+    '244,114,82': [232, 92, 72]
+  };
+  const warmKey = warm.join(',');
+  const mappedWarm = mutedWarmPalette[warmKey] ?? warm;
+  const channels = cold.map((value, index) => Math.round(value + (mappedWarm[index] - value) * change));
   return `rgba(${channels.join(', ')}, ${opacity})`;
 }
 

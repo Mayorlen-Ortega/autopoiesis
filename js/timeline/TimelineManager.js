@@ -99,7 +99,7 @@ export class TimelineManager {
         endTime: 60.0,
         text: 'AUTOPOIESIS — Humberto Maturana & Francisco Varela (1972)\nObra audiovisual de Mayorlen Ortega',
         emphasis: 'AUTOPOIESIS',
-        textIn: 53.8,
+        textIn: 54.8,
         textOut: 60.0,
         isAuthor: true,
         duckAudio: false
@@ -155,6 +155,7 @@ export class TimelineManager {
           }
           if (cue.id === 'ACT_IV_CREDIT' && t >= CREDIT_RISE_TIME) {
             this.narrativeTextEl?.classList.add('credit-centered');
+            this.narrativeTextEl?.classList.add('credit-fading');
           }
         } else {
           // Salir del rango del texto: ocultar y limpiar estado.
@@ -216,7 +217,7 @@ export class TimelineManager {
 
   _hideText() {
     if (!this.narrativeTextEl) return;
-    this.narrativeTextEl.classList.remove('visible', 'credit-centered');
+    this.narrativeTextEl.classList.remove('visible', 'credit-centered', 'credit-fading', 'credit-handoff');
     this.narrativeTextEl.textContent = '';
   }
 
@@ -225,7 +226,12 @@ export class TimelineManager {
     if (this.engine) {
       this.engine.stop();
     }
-    this._hideText();
+
+    // Los créditos salen suavemente antes de revelar las opciones finales.
+    if (this.narrativeTextEl) {
+      this.narrativeTextEl.classList.remove('visible', 'credit-fading');
+      this.narrativeTextEl.classList.add('credit-handoff');
+    }
 
     if (this.timeCurrentEl) {
       this.timeCurrentEl.textContent = '01:00';
@@ -234,9 +240,11 @@ export class TimelineManager {
       this.actBadgeEl.textContent = 'Obra Completa';
     }
 
-    // Revelar modal final
     if (this.modalEndEl) {
-      this.modalEndEl.classList.remove('modal-hidden');
+      window.clearTimeout(this.endRevealTimer);
+      this.endRevealTimer = window.setTimeout(() => {
+        this.modalEndEl.classList.remove('modal-hidden');
+      }, 900);
     }
   }
 
@@ -245,6 +253,7 @@ export class TimelineManager {
     this.fadeTriggered = false;
     this.currentAct = '';
     this.activeCue = null;
+    window.clearTimeout(this.endRevealTimer);
     this._hideText();
     if (this.modalEndEl) {
       this.modalEndEl.classList.add('modal-hidden');

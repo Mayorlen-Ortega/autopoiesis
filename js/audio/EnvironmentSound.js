@@ -81,15 +81,15 @@ export class EnvironmentSound {
       elevation: -0.25,
       color: '#38bdf8',
       bpm: 60,
-      mixLevel: 0.416,
-      noteGain: 0.12
+      mixLevel: 0.52,
+      noteGain: 0.16
     });
     this.emitters.push(marimba);
     // La voz grave queda cerca del centro para conservar el ataque de cada golpe.
     const bassPanner = this.ctx.createStereoPanner();
     bassPanner.pan.value = -0.18;
     bassPanner.connect(this.engine.environmentBus);
-    const bassVoice = { gain: bassPanner, noteGain: 0.074 };
+    const bassVoice = { gain: bassPanner, noteGain: 0.095 };
 
     this._scheduleMarimba(marimba, bassVoice);
 
