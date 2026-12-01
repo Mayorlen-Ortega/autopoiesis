@@ -42,7 +42,7 @@ export class TimelineManager {
         textIn: 2.5,
         textOut: 12.5,
         isAuthor: false,
-        duckAudio: false
+        duckAudio: true
       },
       {
         id: 'ACT_I_FRONTIER',

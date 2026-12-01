@@ -2,15 +2,15 @@
 import { FISH_CONTACT_TIME } from '../timeline/TimelineManager.js?v=20261130_fish_impact';
 
 const WHISPERS = [
-  { file: '1.meorganizo.mp3', at: 7.95, pan: -0.32, level: 0.26 },
+  { file: '1.meorganizo.mp3', at: 7.95, pan: -0.32, level: 0.40, wetLevel: 0.12 },
   { file: '2.meconstruyo.mp3', at: 17.75, pan: 0.30, level: 0.45 },
   { file: '8.merenuevoymesostengo.mp3', at: 27.70, pan: -0.14, level: 0.40 },
   { file: '5.cambio.mp3', at: FISH_CONTACT_TIME - 0.27, pan: -0.23, level: 0.38 },
-  { file: '9.continuo.mp3', at: 46.73, pan: 0.26, level: 0.22 },
-  { file: '7.autopoiesis.mp3', at: 54.15, pan: 0, level: 0.46 }
+  { file: '9.continuo.mp3', at: 49.0, pan: 0.26, level: 0.22 },
+  { file: '7.autopoiesis.mp3', at: 54.15, pan: 0, level: 0.55 }
 ];
 
-const WHISPER_MIX_LEVEL = 0.50;
+const WHISPER_MIX_LEVEL = 0.65;
 
 export class WhisperSound {
   constructor(engine) {
@@ -28,7 +28,7 @@ export class WhisperSound {
     }
   }
 
-  async _schedule({ file, at, pan, level }) {
+  async _schedule({ file, at, pan, level, wetLevel = 0.22 }) {
     const { ctx, startTime, masterGain } = this.engine;
     const response = await fetch(new URL(`./voice/${file}`, import.meta.url));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -65,7 +65,7 @@ export class WhisperSound {
     const dry = ctx.createGain();
     const wet = ctx.createGain();
     dry.gain.value = 0.82;
-    wet.gain.value = 0.22;
+    wet.gain.value = wetLevel;
 
     const end = time + buffer.duration;
     const mixLevel = level * WHISPER_MIX_LEVEL;

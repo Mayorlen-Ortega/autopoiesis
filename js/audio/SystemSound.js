@@ -218,7 +218,7 @@ export class SystemSound {
     // 4. El pad emerge con la autogénesis y gana cuerpo durante la organización
     if (elapsedTime >= 7.2 && this.padGain) {
       const organizationProgress = Math.min(1.0, (elapsedTime - 7.2) / 40.8);
-      const padTarget = 0.025 + organizationProgress * 0.255;
+      const padTarget = 0.025 + organizationProgress * 0.205;
       this.padGain.gain.setTargetAtTime(padTarget, now, 0.8);
     }
   }

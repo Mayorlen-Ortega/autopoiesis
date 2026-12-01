@@ -123,7 +123,7 @@ html, body {
   --caption-accent: #d8beff;
   position: absolute;
   font-family: var(--font-caption);
-  font-size: clamp(18px, 1.35vw, 23px);
+  font-size: clamp(20px, calc(1.35vw + 2px), 25px);
   font-weight: 300;
   line-height: 1.55;
   text-align: left;
@@ -271,7 +271,7 @@ html, body {
 }
 
 .narrative-text.author-credit {
-  font-size: clamp(19px, 2.4vw, 26px);
+  font-size: clamp(21px, calc(2.4vw + 2px), 28px);
   letter-spacing: 0.06em;
 }
 
@@ -280,7 +280,7 @@ html, body {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto 0.16em;
-  font-size: calc(clamp(27px, 4.7vw, 51px) - 2px);
+  font-size: clamp(27px, 4.7vw, 51px);
   font-style: normal;
   line-height: 1.1;
   background: linear-gradient(135deg, #ffffff 30%, var(--color-violet) 80%, var(--color-magenta) 100%);

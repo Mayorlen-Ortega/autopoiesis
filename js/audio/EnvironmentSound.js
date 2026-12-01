@@ -82,7 +82,7 @@ export class EnvironmentSound {
       color: '#38bdf8',
       bpm: 60,
       mixLevel: 0.52,
-      noteGain: 0.16
+      noteGain: 0.20
     });
     this.emitters.push(marimba);
     // La voz grave queda cerca del centro para conservar el ataque de cada golpe.
@@ -246,7 +246,8 @@ export class EnvironmentSound {
           // Acto I: Barrido wa-wa activo y caótico
           const sweepFreq = 1200 + Math.sin(elapsedTime * 2.2 + i) * 900;
           em.internalNodes.filter.frequency.setTargetAtTime(sweepFreq, now, 0.05);
-          em.internalNodes.sweepGain.gain.setTargetAtTime(0.12, now, 0.1);
+          const sweepVolume = elapsedTime >= 7.5 && elapsedTime < 13.0 ? 0.045 : 0.12;
+          em.internalNodes.sweepGain.gain.setTargetAtTime(sweepVolume, now, 0.1);
         } else {
           // Acto II en adelante: El sonido wa-wa se atenúa drásticamente a un suspiro lejano
           const sweepVol = Math.max(0.012, 0.12 - ((elapsedTime - 15.0) / 8.0) * 0.108);
